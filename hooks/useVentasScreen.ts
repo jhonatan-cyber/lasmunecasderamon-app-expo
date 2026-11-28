@@ -33,6 +33,7 @@ export const useVentasScreen = () => {
   const { isOffline } = useConnectivity();
   const cajaInfo = useCajaAbiertaStore((state) => state.cajaInfo);
   const currentCajaId = cajaInfo?.id_caja ?? null;
+  const previousCajaIdRef = useRef(currentCajaId);
   const params = useLocalSearchParams();
   /** `true` si el listado que se está viendo viene del espejo local. */
   const [fromCache, setFromCache] = useState(false);
@@ -62,19 +63,29 @@ export const useVentasScreen = () => {
       if (!isManual && !initialVentasLoadedRef.current)
         dispatch({ type: "SET_LOADING", payload: true });
       if (isManual) dispatch({ type: "SET_LOADING_SALES", payload: true });
+      if (!currentCajaId) {
+        setFromCache(false);
+        dataRef.current = JSON.stringify({ sales: [], resumen: null });
+        dispatch({ type: "SET_VENTAS", payload: [] });
+        dispatch({ type: "SET_RESUMEN", payload: null });
+        return;
+      }
+
       const timestamp = Date.now();
+      const cajaId = String(currentCajaId);
+      const params = new URLSearchParams({ caja_id: cajaId, _t: String(timestamp) });
       // Red primero; sin red se muestra el listado del turno guardado en el
       // dispositivo, con la antigüedad a la vista en la pantalla.
       const [salesResult, resumenResult] = await Promise.all([
         getMirror().readThroughDetailed(
-          MIRROR_KEYS.salesList,
-          () => apiClientSafe(`/sales?limit=50&_t=${timestamp}`, { signal }),
+          `${MIRROR_KEYS.salesList}.${cajaId}`,
+          () => apiClientSafe(`/sales?limit=50&${params.toString()}`, { signal }),
           { maxAgeMs: MIRROR_MAX_AGE_MS.dinero },
         ),
         getMirror()
           .readThroughDetailed(
-            MIRROR_KEYS.salesSummary,
-            () => apiClientSafe(`/sales?tipo=resumen&_t=${timestamp}`, { signal }),
+            `${MIRROR_KEYS.salesSummary}.${cajaId}`,
+            () => apiClientSafe(`/sales?tipo=resumen&${params.toString()}`, { signal }),
             { maxAgeMs: MIRROR_MAX_AGE_MS.dinero },
           )
           .catch(() => null),
@@ -131,7 +142,16 @@ export const useVentasScreen = () => {
         dispatch({ type: "SET_REFRESHING", payload: false });
       }
     }
-  }, []);
+  }, [currentCajaId]);
+
+  useEffect(() => {
+    if (previousCajaIdRef.current === currentCajaId) return;
+    previousCajaIdRef.current = currentCajaId;
+    dataRef.current = "";
+    setFromCache(false);
+    dispatch({ type: "SET_VENTAS", payload: [] });
+    dispatch({ type: "SET_RESUMEN", payload: null });
+  }, [currentCajaId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -387,7 +407,7 @@ export const useVentasScreen = () => {
       if (currentCajaId) {
         return all.filter((v) => String(v.caja_id || '') === String(currentCajaId));
       }
-      return all;
+      return [];
     }, [state.ventas, currentCajaId]),
     resumen: state.resumen,
     loadingSales: state.loadingSales,

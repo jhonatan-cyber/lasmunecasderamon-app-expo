@@ -121,8 +121,8 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
         const claves = [
             {
                 nombre: 'listado de ventas',
-                key: () => MIRROR_KEYS.salesList,
-                endpoint: () => `/sales?limit=50&_t=${Date.now()}`,
+                key: () => `${MIRROR_KEYS.salesList}.caja-integration`,
+                endpoint: () => `/sales?limit=50&caja_id=caja-integration&_t=${Date.now()}`,
                 maxAgeMs: MIRROR_MAX_AGE_MS.dinero,
             },
             {

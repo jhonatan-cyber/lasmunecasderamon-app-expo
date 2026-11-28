@@ -12,7 +12,9 @@ vi.mock('@/components/ui/NotificationBanner', () => ({ NotificationBanner: () =>
 vi.mock("react-native", () => ({
   AccessibilityInfo: { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove: () => { } }) },
   Dimensions: { get: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }) },
-  View: ({ children }: any) => <div>{children}</div>,
+  View: ({ children, style }: any) => (
+    <div data-style={style ? JSON.stringify(style) : undefined}>{children}</div>
+  ),
   Text: ({ children }: any) => <span>{children}</span>,
   ScrollView: ({ children }: any) => <div>{children}</div>,
   Modal: ({ children, visible }: any) =>
@@ -230,6 +232,26 @@ describe("Configuración de producto en Expo", () => {
     expect(
       screen.queryByRole("button", { name: "Abrir Botella sola · $30.000" }),
     ).toBeNull();
+  });
+
+  it("muestra la categoría y los ml en una fila para una sola modalidad", () => {
+    useCartStore.setState({ cart: [] });
+    render(
+      <ProductCard
+        product={product}
+        saleVariants={[product]}
+        onAdd={vi.fn()}
+        onRemove={vi.fn()}
+        onConfigPress={vi.fn()}
+        anfitrionas={[]}
+        rooms={[]}
+      />,
+    );
+
+    const categoryBadge = screen.getByText("Licores").parentElement?.parentElement;
+    expect(JSON.parse(categoryBadge?.getAttribute("data-style") || "{}")).toMatchObject({
+      flexDirection: "row",
+    });
   });
 
   it("abre la modalidad elegida sin un botón general ni un selector duplicado", () => {

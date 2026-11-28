@@ -194,7 +194,14 @@ export const ServiceCreateSchema = object({
   ).optional(),
   metodo_pago_adicional: string().optional(),
   monto_prepago: number().min(0).optional(),
-}).passthrough();
+  baucher_foto: string().optional(),
+}).passthrough().refine(
+  (data) => data.metodo_pago !== "transferencia" || Boolean(data.baucher_foto),
+  {
+    message: "El pago con transferencia necesita la foto del baucher",
+    path: ["baucher_foto"],
+  },
+);
 
 /** Solicitud de servicio que envía el garzón/barman a caja (`/service-requests`). */
 export const SolicitudServicioCreateSchema = object({

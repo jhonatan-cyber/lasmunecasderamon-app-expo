@@ -319,7 +319,14 @@ export const ProductCard = React.memo(
         )}
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           {availableVariants.length === 1 ? (
-            <View style={{ alignSelf: "flex-start", gap: 4 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 4,
+              }}
+            >
               {!!product.categoria && (
                 <View
                   style={{
