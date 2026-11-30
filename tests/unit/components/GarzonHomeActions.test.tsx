@@ -43,6 +43,24 @@ describe('inicio del garzón', () => {
     expect(screen.queryByText('COVERS')).toBeNull();
   });
 
+  it('oculta Servicios sin quitar las otras acciones cuando la opción está desactivada', () => {
+    render(
+      <GarzonHomeActions
+        bloqueado={false}
+        accentColor="#E11D48"
+        mostrarServicios={false}
+        onOpenPedidos={vi.fn()}
+        onOpenServicios={vi.fn()}
+        onOpenEntradas={vi.fn()}
+        onOpenResumen={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('SERVICIOS')).toBeNull();
+    expect(screen.getByText('PEDIDOS')).toBeDefined();
+    expect(screen.getByText('ENTRADAS')).toBeDefined();
+  });
+
   it('no deja una ruta de covers que resuelva un deep link', () => {
     // Quien sirve y entrega covers es el barman; sin archivo de ruta,
     // expo-router manda /garzon/covers a +not-found.

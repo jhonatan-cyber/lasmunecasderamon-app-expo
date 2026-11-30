@@ -53,6 +53,8 @@ async function bootstrapRoleSession(page: Page, role: Role) {
             switch (path) {
                 case '/auth/me':
                     return { success: true, data: { user } };
+                case '/configurations':
+                    return { success: true, data: { sistema: { mostrar_menu_servicios: true } } };
                 case '/cash-register/stats':
                     return { success: true, data: { ventas: 4, cuentas: 2, servicios: 3, caja: 1 } };
                 case '/service-requests/pending-count':
@@ -318,8 +320,12 @@ test('cajero home opens the analytics screen with real KPIs and charts', async (
 test('anfitriona services screen renders its payout summary', async ({ page }) => {
     await bootstrapRoleSession(page, 'anfitriona');
 
-    await page.goto('/anfitriona/servicios');
+    await page.goto('/anfitriona');
+    const serviciosTab = page.getByRole('tab', { name: 'Servicios' });
+    await expect(serviciosTab).toBeVisible();
+    await serviciosTab.click();
 
+    await expect(page).toHaveURL(/anfitriona\/servicios/);
     await expect(page.locator('body')).toContainText(/servicios/i);
     await expect(page.locator('body')).toContainText(/comisiones de servicios finalizados/i);
 });

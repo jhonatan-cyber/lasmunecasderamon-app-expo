@@ -8,11 +8,10 @@ import {
 import logger from "@/utils/logger";
 
 /**
- * URL base de la API. En desarrollo el host correcto depende de quién corre la
- * app: `localhost` sirve en web y en el simulador de iOS, pero en un emulador
- * Android (o un teléfono) es el propio dispositivo. Por eso el host se resuelve
- * en tiempo de ejecución a partir del dev server de Metro, en vez de quedar
- * clavado en `EXPO_PUBLIC_API_BASE_URL` del `.env`.
+ * URL base de la API. En web se usa el mismo origen para evitar CORS; Metro
+ * reenvía `/api` a producción durante el desarrollo. En desarrollo nativo, el
+ * host depende de quién corre la app: en Android o teléfono, `localhost` es el
+ * propio dispositivo, por lo que se resuelve el host del dev server de Metro.
  */
 
 /** Hosts que, vistos desde el dispositivo, son el propio dispositivo. */
@@ -63,15 +62,17 @@ export const pickBaseUrl = ({
   envUrl,
   platform,
   devServerHost,
-  webHostname,
+  webOrigin,
 }: {
   isDev: boolean;
   envUrl?: string | null;
   platform: string;
   devServerHost?: string | null;
-  webHostname?: string | null;
+  webOrigin?: string | null;
 }): string => {
   const configured = envUrl?.trim();
+
+  if (platform === "web") return webOrigin || PROD_API_BASE_URL;
 
   if (!isDev) return configured || PROD_API_BASE_URL;
 
@@ -82,7 +83,7 @@ export const pickBaseUrl = ({
   // Con loopback sólo se cambia el host: se conserva el puerto configurado, que
   // es donde escucha la API (`WEB_PORT` si el `.env` no lo dice).
   const port = (configured && parseBaseUrl(configured).port) || WEB_PORT;
-  const host = pickDevHost({ platform, devServerHost, webHostname });
+  const host = pickDevHost({ platform, devServerHost });
 
   return `http://${host}:${port}`;
 };
@@ -107,7 +108,7 @@ export const resolveBaseUrl = (): string =>
     envUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
     platform: Platform.OS,
     devServerHost: currentDevServerHost(),
-    webHostname: typeof window !== "undefined" ? window.location?.hostname ?? null : null,
+    webOrigin: typeof window !== "undefined" ? window.location?.origin ?? null : null,
   });
 
 export const BASE_URL = resolveBaseUrl();

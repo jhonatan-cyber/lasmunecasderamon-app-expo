@@ -20,6 +20,11 @@ import { usePendingSolicitudesCount } from '@/hooks/usePendingSolicitudesCount';
 import { useResponsiveMetrics } from '@/hooks/useResponsiveMetrics';
 import { contentColumn, tabBarBottomPadding } from '@/constants/layout';
 import { useAuthStore } from '@/store/authStore';
+import { useQuery } from '@tanstack/react-query';
+import {
+  configuracionesQueryOptions,
+  mostrarServiciosEnMenu,
+} from '@/services/configuraciones';
 import {
   RefreshControl,
   Text as RNText,
@@ -62,6 +67,10 @@ export function HomeScreen({ role }: HomeScreenProps) {
   const user = useAuthStore((state) => state.user);
   const router = useRouter();
   const { bloqueado } = useCajaAbierta();
+  const { data: configuraciones, isPending: configuracionesPendientes } = useQuery({
+    ...configuracionesQueryOptions,
+  });
+  const mostrarServicios = mostrarServiciosEnMenu(configuraciones, configuracionesPendientes);
 
   const {
     loading,
@@ -225,7 +234,7 @@ export function HomeScreen({ role }: HomeScreenProps) {
             />
           )}
           <View style={[contentColumn, { padding: 16 }]}>
-            {role === 'anfitriona' && activeService && (
+            {role === 'anfitriona' && mostrarServicios && activeService && (
               <ActiveServiceCard
                 habitacion={activeService.habitacion}
                 onPress={() => router.push('/(app)/anfitriona/(tabs)/servicios' as any)}
@@ -250,6 +259,7 @@ export function HomeScreen({ role }: HomeScreenProps) {
               <GarzonHomeActions
                 bloqueado={bloqueado}
                 accentColor={accentColor}
+                mostrarServicios={mostrarServicios}
                 pendingOrders={pendingOrders}
                 onOpenPedidos={() => router.push('/garzon/pedidos')}
                 onOpenServicios={() => router.push('/garzon/servicios')}
@@ -260,12 +270,17 @@ export function HomeScreen({ role }: HomeScreenProps) {
 
             {role === 'cajero' && (
               <CajeroActionGrid
+                mostrarServicios={mostrarServicios}
                 pendingAdvances={pendingAdvances}
               />
             )}
 
             {role === 'barman' && (
-              <BarmanActionGrid bloqueado={bloqueado} pendingTransfers={pendingTransfers} />
+              <BarmanActionGrid
+                bloqueado={bloqueado}
+                mostrarServicios={mostrarServicios}
+                pendingTransfers={pendingTransfers}
+              />
             )}
 
           </View>

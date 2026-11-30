@@ -21,6 +21,7 @@ interface Props {
     password: string;
     showPassword: boolean;
     error: string;
+    retryAfterSeconds: number;
     loading: boolean;
     isDark: boolean;
     accentColor: string;
@@ -43,6 +44,7 @@ export default function LoginForm({
     password,
     showPassword,
     error,
+    retryAfterSeconds,
     loading,
     isDark,
     accentColor,
@@ -102,6 +104,7 @@ export default function LoginForm({
 
     // Validation: disable login button when fields are empty
     const isFormValid = username.trim().length > 0 && password.length > 0;
+    const retryTime = `${String(Math.floor(retryAfterSeconds / 60)).padStart(2, '0')}:${String(retryAfterSeconds % 60).padStart(2, '0')}`;
 
     // Error shake animation
     // `useMemo` y no `useRef(...).current`: leer el ref durante el render lo
@@ -160,6 +163,14 @@ export default function LoginForm({
                     <Text style={[styles.errorText, { color: accentOnSurface }]}>{error}</Text>
                 </Animated.View>
             ) : null}
+            {retryAfterSeconds > 0 && (
+                <Text
+                    style={[styles.retryTimerText, { color: accentOnSurface }]}
+                    accessibilityLabel={`Podrás volver a intentarlo en ${retryAfterSeconds} segundos`}
+                >
+                    {`Podrás volver a intentarlo en ${retryTime}.`}
+                </Text>
+            )}
 
             {/* Nick input with icon */}
             <Text style={[styles.label, { color: textPrimary }]}>Nick</Text>
@@ -274,19 +285,19 @@ export default function LoginForm({
                             shadowColor: accentColor,
                             opacity: 1,
                         },
-                        (!isFormValid || loading) && { opacity: 0.6 },
+                        (!isFormValid || loading || retryAfterSeconds > 0) && { opacity: 0.6 },
                     ]}
                     onPress={onLogin}
-                    disabled={loading || !isFormValid}
+                    disabled={loading || !isFormValid || retryAfterSeconds > 0}
                     accessibilityRole="button"
-                    accessibilityLabel="Ingresar"
-                    accessibilityState={{ disabled: loading || !isFormValid, busy: loading }}
+                    accessibilityLabel={retryAfterSeconds > 0 ? `Ingresar, disponible en ${retryTime}` : 'Ingresar'}
+                    accessibilityState={{ disabled: loading || !isFormValid || retryAfterSeconds > 0, busy: loading }}
                 >
                     {loading ? (
                         <ActivityIndicator color={accentText} />
                     ) : (
                         <Text maxFontSizeMultiplier={1.3} style={[styles.loginButtonText, { color: accentText }]}>
-                            Ingresar
+                            {retryAfterSeconds > 0 ? `Espera ${retryTime}` : 'Ingresar'}
                         </Text>
                     )}
                 </Pressable>
@@ -312,10 +323,10 @@ export default function LoginForm({
                             pressed && { opacity: 0.7 }
                         ]}
                         onPress={onQRPress}
-                        disabled={loading}
+                        disabled={loading || retryAfterSeconds > 0}
                         accessibilityRole="button"
                         accessibilityLabel="Iniciar sesión con código QR"
-                        accessibilityState={{ disabled: loading }}
+                        accessibilityState={{ disabled: loading || retryAfterSeconds > 0 }}
                     >
                         <Ionicons name="qr-code-outline" size={28} color={textPrimary} />
                     </Pressable>
@@ -334,10 +345,10 @@ export default function LoginForm({
                                 pressed && { opacity: 0.7 }
                             ]}
                             onPress={onBiometricPress}
-                            disabled={loading}
+                            disabled={loading || retryAfterSeconds > 0}
                             accessibilityRole="button"
                             accessibilityLabel="Iniciar sesión con biometría"
-                            accessibilityState={{ disabled: loading }}
+                            accessibilityState={{ disabled: loading || retryAfterSeconds > 0 }}
                         >
                             <Ionicons name="finger-print-outline" size={28} color={textPrimary} />
                         </Pressable>
@@ -447,6 +458,12 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontFamily: FontFamily.medium,
         textAlign: 'center',
+    },
+    retryTimerText: {
+        fontSize: 14,
+        fontFamily: FontFamily.medium,
+        textAlign: 'center',
+        marginBottom: 8,
     },
     // Remember me
     rememberMeRow: {

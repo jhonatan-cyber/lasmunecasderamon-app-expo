@@ -36,6 +36,7 @@ export default function LoginScreen() {
     showPassword,
     setShowPassword,
     error,
+    retryAfterSeconds,
     loading,
     showQRScanner,
     setShowQRScanner,
@@ -71,6 +72,7 @@ export default function LoginScreen() {
           password={password}
           showPassword={showPassword}
           error={error}
+          retryAfterSeconds={retryAfterSeconds}
           loading={loading}
           isDark={isDark}
           accentColor={accentColor}

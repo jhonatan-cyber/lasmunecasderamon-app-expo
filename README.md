@@ -58,11 +58,12 @@ corepack pnpm typecheck
   `corepack pnpm android:preview`. Cuando termine EAS Build, comparte el enlace
   de instalacion que muestra EAS; el APK se instala desde cualquier ubicacion y
   usa la API de produccion. Para actualizar la app con cambios de JavaScript o
-  estilos, inicia manualmente el workflow **Publish Preview OTA** desde GitHub
-  e indica el mensaje de la actualizacion. Quienes ya la instalaron reciben la
-  actualizacion al volver a abrir la app. Cambios nativos requieren un nuevo
-  build y compartir el enlace otra vez. Los workflows de build y OTA requieren
-  el secreto de GitHub `EXPO_TOKEN`.
+  estilos, un push a `master` que pasa **App Quality** publica actualizaciones
+  OTA en `production` y `preview-testers`. Para probar sin publicar a producción,
+  usa manualmente **Publish Preview OTA** sobre la rama validada. Quienes ya instalaron el
+  APK reciben la actualizacion al volver a abrir la app. Cambios nativos
+  requieren un nuevo build y compartir el enlace otra vez. Los workflows de
+  build y OTA requieren el secreto de GitHub `EXPO_TOKEN`.
 - El canal `preview-testers` es solo para testers: no publicar cambios ahi que no
   quieras distribuir. El APK `preview_apk` usa el canal `preview-lan` para pruebas
   en la red local y no recibe las actualizaciones OTA de testers.
@@ -79,8 +80,11 @@ corepack pnpm typecheck
   `http://127.0.0.1:4173`. `corepack pnpm exec playwright test` inicia ese
   servidor automáticamente; define `PLAYWRIGHT_BASE_URL` para usar un host web
   externo. En navegador, el fallback de SQLite es solo en memoria; la persistencia
-  y la cola offline se validan en la app nativa. Hay flujos Android iniciales con
-  Maestro; requisitos y límites en `maestro/README.md`.
+  y la cola offline se validan en la app nativa. Metro reenvía `/api` a producción
+  por defecto; `EXPO_PUBLIC_API_BASE_URL` permite seleccionar otro backend, como
+  el local (`http://localhost:3000`). Reinicia Metro después de cambiar esa
+  variable. Hay
+  flujos Android iniciales con Maestro; requisitos y límites en `maestro/README.md`.
   La suite web también se ejecuta como gate en el workflow de calidad.
 - Antes de publicar una update, correr ambos comandos y probar el login mas una ruta principal por rol.
 

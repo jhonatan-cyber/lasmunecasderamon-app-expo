@@ -263,6 +263,7 @@ export const apiClient = async <T = ApiRes<unknown>>(
           throw attachHttpDetails(new Error(serverMessage), {
             status: response.status,
             body: data,
+            retryAfter: response.headers.get("Retry-After") ?? undefined,
           });
         }
         lastError = new Error(
