@@ -169,6 +169,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload),
+                    retries: 0,
                 });
                 const authData = response as unknown as LoginResponse;
 
@@ -199,8 +200,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
                     forcePasswordChange: user?.forcePasswordChange,
                 };
             } catch (error: unknown) {
-                const message = error instanceof Error ? error.message : 'Error desconocido en autenticación';
-                throw new Error(message);
+                if (error instanceof Error) throw error;
+                throw new Error('Error desconocido en autenticación');
             }
         },
 

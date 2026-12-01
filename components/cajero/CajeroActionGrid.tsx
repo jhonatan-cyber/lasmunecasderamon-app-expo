@@ -16,10 +16,13 @@ type AccionCajero = {
 interface CajeroActionGridProps {
   /** Anticipos aprobados que el administrador todavía no entregó. */
   pendingAdvances?: number;
+  /** Controla la visibilidad del acceso a Servicios. */
+  mostrarServicios?: boolean;
 }
 
 export const CajeroActionGrid = ({
   pendingAdvances = 0,
+  mostrarServicios = true,
 }: CajeroActionGridProps) => {
   const { accentColor, accentOnSurface, accentUi } = useAccentColor();
   const { bloqueado } = useCajaAbierta();
@@ -47,18 +50,20 @@ export const CajeroActionGrid = ({
         { title: "RESUMEN", description: "Calendario de actividad", icon: "stats-chart" as const, color: accentColor, route: "/cajero/resumen" },
       ];
 
-  const actions: ActionGridItem[] = acciones.map((action) => ({
-    ...action,
-    bloqueoPorCaja: bloqueado && !esAdmin && rutaExigeCajaAbierta(action.route),
-    badge:
-      action.title === "ANTICIPOS"
-        ? pendingAdvances
-        : undefined,
-    badgeLabel:
-      action.title === "ANTICIPOS"
-        ? "solicitudes de anticipo por revisar"
-        : undefined,
-  }));
+  const actions: ActionGridItem[] = acciones
+    .filter((action) => mostrarServicios || action.title !== "SERVICIOS")
+    .map((action) => ({
+      ...action,
+      bloqueoPorCaja: bloqueado && !esAdmin && rutaExigeCajaAbierta(action.route),
+      badge:
+        action.title === "ANTICIPOS"
+          ? pendingAdvances
+          : undefined,
+      badgeLabel:
+        action.title === "ANTICIPOS"
+          ? "solicitudes de anticipo por revisar"
+          : undefined,
+    }));
 
   return <ActionGrid actions={actions} bentoLayout={esAdmin} />;
 };

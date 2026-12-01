@@ -10,17 +10,16 @@ import { useAuthStore } from "@/store/authStore";
 import { useModoPantallaStore } from "@/store/modoPantallaStore";
 import { initSentry } from "@/utils/sentry";
 import logger from "@/utils/logger";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import "expo-dev-client";
 import { Slot } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as Updates from "expo-updates";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, LogBox, View } from "react-native";
+import { ActivityIndicator, AppState, LogBox, View } from "react-native";
 import { prepareMirrorStorage } from "@/services/mirror/driver";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { apiClientSafe } from "@/api/client-safe";
-import { configurationsSchema } from "@lasmunecasderamon/validations";
+import { configuracionesQueryOptions } from "@/services/configuraciones";
 import { setExpensiveDrinkThreshold, setCardSplit, setIvaRate } from "@/hooks/utils/cuentaUtils";
 import { useAppFonts } from "@/hooks/useAppFonts";
 import { useAccentColor } from "@/hooks/useAccentColor";
@@ -48,6 +47,37 @@ const queryClient = new QueryClient({
   },
 });
 
+function RuntimeConfigurationSync() {
+  const userId = useAuthStore((state) => state.user?.id);
+  const { data } = useQuery({
+    ...configuracionesQueryOptions,
+    enabled: Boolean(userId),
+  });
+
+  useEffect(() => {
+    if (data?.comisiones) {
+      const comisiones = data.comisiones;
+      if (comisiones.threshold_producto_caro !== undefined) {
+        setExpensiveDrinkThreshold(Number(comisiones.threshold_producto_caro));
+      }
+      if (
+        comisiones.split_tarjeta_venta !== undefined &&
+        comisiones.split_tarjeta_propina !== undefined
+      ) {
+        setCardSplit(
+          Number(comisiones.split_tarjeta_venta) / 100,
+          Number(comisiones.split_tarjeta_propina) / 100,
+        );
+      }
+    }
+    if (data?.facturacion?.impuesto_iva !== undefined) {
+      setIvaRate(Number(data.facturacion.impuesto_iva) / 100);
+    }
+  }, [data]);
+
+  return null;
+}
+
 SplashScreen.preventAutoHideAsync().catch(() => {
   logger.debug('SplashScreen.preventAutoHideAsync falló.');
 });
@@ -70,6 +100,13 @@ export default function RootLayout() {
   // La pantalla de carga usa la misma paleta que el resto de la app, así que
   // también se tiñe con el acento del usuario.
   const loadingTheme = useAccentColor();
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (status) => {
+      focusManager.setFocused(status === "active");
+    });
+    return () => subscription.remove();
+  }, []);
+
   useEffect(() => {
     let active = true;
     let settled = false;
@@ -95,7 +132,6 @@ export default function RootLayout() {
     };
   }, []);
   const isLoading = useAuthStore((state) => state.isLoading);
-  const user = useAuthStore((state) => state.user);
   const checkAuth = useAuthStore((state) => state.checkAuth);
   const cargarModoPantalla = useModoPantallaStore((state) => state.cargar);
   const modoPantallaCargado = useModoPantallaStore((state) => state.cargado);
@@ -117,31 +153,10 @@ export default function RootLayout() {
     const startServices = () => {
       void connectivity.start();
       initOutbox();
-
-      if (user !== null) {
-        apiClientSafe('/configurations', { retries: 1 }).then((res: any) => {
-          if (!res?.success) return;
-          const parsed = configurationsSchema.safeParse(res.data);
-          if (!parsed.success) return;
-          const data = parsed.data;
-          if (data?.comisiones) {
-            const c = data.comisiones;
-            if (c.threshold_producto_caro) setExpensiveDrinkThreshold(Number(c.threshold_producto_caro));
-            if (c.split_tarjeta_venta && c.split_tarjeta_propina) {
-              setCardSplit(Number(c.split_tarjeta_venta) / 100, Number(c.split_tarjeta_propina) / 100);
-            }
-          }
-          if (data?.facturacion?.impuesto_iva) {
-            setIvaRate(Number(data.facturacion.impuesto_iva) / 100);
-          }
-        }).catch(() => {
-          logger.debug('No se pudieron cargar las configuraciones del servidor.');
-        });
-      }
     };
 
     startServices();
-  }, [isLoading, storageReady, user]);
+  }, [isLoading, storageReady]);
 
   if (isLoading || !storageReady || !modoPantallaCargado || !fontsReady) {
     return (
@@ -160,6 +175,7 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <RuntimeConfigurationSync />
       <SafeAreaProvider>
         <NotificationProvider>
           <SalesProvider>

@@ -2,12 +2,23 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState } from "react-native";
 import { useRouter } from "expo-router";
 import EventSource from "react-native-sse";
+import { useQueryClient } from "@tanstack/react-query";
 import { NotificationBanner } from '@/components/ui/NotificationBanner';
 import { API_URL } from "@/api/client";
+import {
+  actualizarMostrarServicios,
+  CONFIGURACIONES_QUERY_KEY,
+  type Configuraciones,
+} from "@/services/configuraciones";
 import { useAuthStore } from "@/store/authStore";
 import { ensureTokenInMemory, refreshAccessToken } from "@/api/token";
 import { connectivity } from "@/services/connectivity";
-import { emitSseEvent, isSseControlEvent } from "@/utils/realtime";
+import {
+  emitResourceUpdatedEvents,
+  emitSseEvent,
+  isSseControlEvent,
+  reconcileRealtimeState,
+} from "@/utils/realtime";
 import type { SSEPayload } from '../types/realtime';
 import { handleNotificationEvent } from './notifications/handleServerEvent';
 import { notifyInBackground } from './notifications/systemNotifications';
@@ -31,6 +42,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const user = useAuthStore((state) => state.user);
+  const queryClient = useQueryClient();
   const router = useRouter();
   const eventSourceRef = useRef<EventSource | null>(null);
   const [isConnected, setIsConnected] = React.useState(false);
@@ -139,6 +151,33 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
           const payload: SSEPayload = JSON.parse(event.data);
           logger.debug('[NotificationContext] Evento SSE recibido', { type: payload.type, id: payload.data?.id || '' });
 
+          if (
+            payload.type === 'configurations_updated' &&
+            typeof payload.data?.mostrar_menu_servicios === 'boolean'
+          ) {
+            const configuraciones = queryClient.getQueryData<Configuraciones>(CONFIGURACIONES_QUERY_KEY);
+            if (configuraciones) {
+              queryClient.setQueryData(
+                CONFIGURACIONES_QUERY_KEY,
+                actualizarMostrarServicios(configuraciones, payload.data.mostrar_menu_servicios),
+              );
+            }
+          }
+
+          if (payload.type === 'configurations_updated') {
+            void queryClient.invalidateQueries({ queryKey: CONFIGURACIONES_QUERY_KEY });
+          }
+
+          if (payload.type === 'resource_updated') {
+            const module = payload.data?.module;
+            if (typeof module === 'string') {
+              emitResourceUpdatedEvents(module, payload);
+            } else {
+              reconcileRealtimeState();
+            }
+            void queryClient.invalidateQueries({ refetchType: 'active' });
+          }
+
           if (!isSseControlEvent(payload.type)) {
             emitSseEvent(payload);
           }
@@ -154,6 +193,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
         consecutiveErrorsRef.current = 0;
         refreshTriedRef.current = false;
         setIsConnected(true);
+        reconcileRealtimeState();
+        void queryClient.invalidateQueries({ refetchType: 'active' });
         logger.debug('[NotificationContext] Conexión SSE establecida con éxito');
       });
 
@@ -204,7 +245,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
       setIsConnected(false);
       scheduleReconnect();
     }
-  }, [user?.id, handleServerEvent, scheduleReconnect]);
+  }, [user?.id, handleServerEvent, queryClient, scheduleReconnect]);
 
   useEffect(() => {
     connectSSERef.current = connectSSE;

@@ -25,9 +25,7 @@ export class TimeoutError extends Error {
 export class NetworkError extends Error {
   code = "NETWORK_ERROR";
   constructor(
-    message = __DEV__
-      ? "Error de conexión con el servidor local. Verifica que el servidor esté corriendo y en la misma red."
-      : "Error de conexión. Verifica tu internet e intenta nuevamente.",
+    message = "Error de conexión con la API. Verifica tu conexión e inténtalo de nuevo.",
   ) {
     super(message);
     this.name = "NetworkError";
@@ -55,6 +53,8 @@ export interface HttpErrorDetails {
   status: number;
   /** Cuerpo crudo de la respuesta: ahí está el motivo concreto del rechazo. */
   body: unknown;
+  /** Encabezado estándar que indica cuándo se puede volver a intentar. */
+  retryAfter?: string | null;
 }
 
 /**
@@ -80,6 +80,7 @@ export function httpDetailsOf(error: unknown): HttpErrorDetails | null {
   const details = (error as Record<symbol, unknown>)[HTTP_DETAILS];
   if (!details || typeof details !== "object") return null;
 
-  const { status, body } = details as HttpErrorDetails;
-  return typeof status === "number" ? { status, body } : null;
+  const { status, body, retryAfter } = details as HttpErrorDetails;
+  if (typeof status !== "number") return null;
+  return retryAfter === undefined ? { status, body } : { status, body, retryAfter };
 }

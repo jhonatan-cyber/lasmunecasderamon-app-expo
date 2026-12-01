@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { apiClientSafe } from '@/api/client';
+import { attachHttpDetails, httpDetailsOf } from '@/api/errors';
 import { useAuthStore } from '@/store/authStore';
 
 describe('authStore', () => {
@@ -49,6 +50,22 @@ describe('authStore', () => {
             useAuthStore.setState({ tempAuthData: { username: 'test', password: 'pass' } });
             useAuthStore.getState().setTempAuthData(null);
             expect(useAuthStore.getState().tempAuthData).toBeNull();
+        });
+    });
+
+    describe('login rate limit', () => {
+        it('conserva el tiempo de espera del 429 y evita reintentos automáticos', async () => {
+            const rateLimitError = attachHttpDetails(new Error('Demasiadas solicitudes'), {
+                status: 429,
+                body: { message: 'Demasiadas solicitudes' },
+                retryAfter: '45',
+            });
+            vi.mocked(apiClientSafe).mockRejectedValueOnce(rateLimitError);
+
+            const error = await useAuthStore.getState().login('usuario', 'clave').catch((err: unknown) => err);
+
+            expect(httpDetailsOf(error)).toMatchObject({ status: 429, retryAfter: '45' });
+            expect(apiClientSafe).toHaveBeenCalledWith('/auth/login', expect.objectContaining({ retries: 0 }));
         });
     });
 

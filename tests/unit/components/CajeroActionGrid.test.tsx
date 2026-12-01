@@ -96,6 +96,18 @@ describe('CajeroActionGrid — tarjetas visibles según rol', () => {
     });
   });
 
+  it.each([
+    { esAdmin: true, tarjetaRestante: 'COMPRAS' },
+    { esAdmin: false, tarjetaRestante: 'VENTAS' },
+  ])('oculta Servicios sin quitar otras tarjetas para $esAdmin', ({ esAdmin, tarjetaRestante }) => {
+    vi.mocked(useIsAdmin).mockReturnValue(esAdmin);
+
+    render(<CajeroActionGrid mostrarServicios={false} />);
+
+    expect(screen.queryByText('SERVICIOS')).toBeNull();
+    expect(screen.getByText(tarjetaRestante)).toBeDefined();
+  });
+
   it('muestra todas las tarjetas del cajero (sin CONFIGURACIÓN) para un no administrador', () => {
     vi.mocked(useIsAdmin).mockReturnValue(false);
 

@@ -1,4 +1,5 @@
 import { authService } from '@/services';
+import { httpDetailsOf } from '@/api/errors';
 import { useAuthStore } from '@/store/authStore';
 import { showToast } from '@/utils/toast-lazy';
 import { getHomeRouteByRole } from '@/utils/userRole';
@@ -7,6 +8,18 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { useRouter } from 'expo-router';
 import { useCallback,useEffect,useRef,useState } from 'react';
 import { TextInput } from 'react-native';
+
+const getRetryAfterSeconds = (retryAfter: string | null | undefined): number => {
+    if (!retryAfter) return 0;
+
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds)) return Math.max(0, Math.ceil(seconds));
+
+    const retryAt = Date.parse(retryAfter);
+    return Number.isNaN(retryAt)
+        ? 0
+        : Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+};
 
 export interface AlertConfig {
     visible: boolean;
@@ -23,6 +36,7 @@ export default function useLogin() {
     const [resetRun, setResetRun] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
+    const [retryAfterSeconds, setRetryAfterSeconds] = useState(0);
     const [loading, setLoading] = useState(false);
     const [isPrompting, setIsPrompting] = useState(false);
     const [showQRScanner, setShowQRScanner] = useState(false);
@@ -41,6 +55,14 @@ export default function useLogin() {
     const router = useRouter();
 
     const [isBiometricSupported, setIsBiometricSupported] = useState(false);
+
+    useEffect(() => {
+        if (retryAfterSeconds <= 0) return;
+        const timer = setTimeout(() => {
+            setRetryAfterSeconds((seconds) => Math.max(0, seconds - 1));
+        }, 1000);
+        return () => clearTimeout(timer);
+    }, [retryAfterSeconds]);
 
     const checkBiometrics = useCallback(async () => {
         const hasHardware = await LocalAuthentication.hasHardwareAsync();
@@ -119,6 +141,7 @@ export default function useLogin() {
     }, [resetRun, showAlert]);
 
     const performLogin = useCallback(async (u: string, p: string) => {
+        if (retryAfterSeconds > 0) return;
         setError('');
         setLoading(true);
 
@@ -166,16 +189,21 @@ export default function useLogin() {
                 }
             }
         } catch (err: any) {
+            const details = httpDetailsOf(err);
+            if (details?.status === 429) {
+                setRetryAfterSeconds(getRetryAfterSeconds(details.retryAfter));
+            }
             setError(err.message || 'Error al iniciar sesión');
         } finally {
             setLoading(false);
         }
     }, [
-        isBiometricEnabled, isBiometricSupported, login, router,
+        isBiometricEnabled, isBiometricSupported, login, retryAfterSeconds, router,
         saveCredentials, setBiometricEnabled, setTempAuthData, showAlert,
     ]);
 
     const handleQRScan = useCallback(async (data: string) => {
+        if (retryAfterSeconds > 0) return;
         setShowQRScanner(false);
         setLoading(true);
         setError('');
@@ -194,13 +222,18 @@ export default function useLogin() {
             const homeRoute = getHomeRouteByRole(useAuthStore.getState().user) ?? '/(auth)/login';
             router.replace(homeRoute);
         } catch (err: any) {
+            const details = httpDetailsOf(err);
+            if (details?.status === 429) {
+                setRetryAfterSeconds(getRetryAfterSeconds(details.retryAfter));
+            }
             setError(err.message || 'Error al validar código QR');
         } finally {
             setLoading(false);
         }
-    }, [login, router]);
+    }, [login, retryAfterSeconds, router]);
 
     const handleBiometricLogin = useCallback(async () => {
+        if (retryAfterSeconds > 0) return;
         if (!isBiometricEnabled || isPrompting) {
             if (!isBiometricEnabled) {
                 showAlert(
@@ -238,15 +271,16 @@ export default function useLogin() {
         } finally {
             setIsPrompting(false);
         }
-    }, [getCredentials, isBiometricEnabled, isPrompting, performLogin, showAlert]);
+    }, [getCredentials, isBiometricEnabled, isPrompting, performLogin, retryAfterSeconds, showAlert]);
 
     const handleLogin = useCallback(async () => {
+        if (retryAfterSeconds > 0) return;
         if (!username || !password) {
             setError('Por favor ingresa tu nick y contraseña');
             return;
         }
         await performLogin(username.trim(), password);
-    }, [username, password, performLogin]);
+    }, [username, password, performLogin, retryAfterSeconds]);
 
     const onAlertConfirm = useCallback(() => {
         closeAlert();
@@ -264,6 +298,7 @@ export default function useLogin() {
         resetRun, setResetRun,
         showPassword, setShowPassword,
         error, setError,
+        retryAfterSeconds,
         loading, setLoading,
         isPrompting,
         showQRScanner, setShowQRScanner,

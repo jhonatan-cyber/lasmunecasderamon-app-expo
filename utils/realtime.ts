@@ -33,6 +33,7 @@ const DASHBOARD_REFRESH_EVENTS = new Set([
   "service_request_deleted",
   "service_changed",
   "room_available",
+  "resource_updated",
 ]);
 
 const SALE_REFRESH_EVENTS = new Set([
@@ -135,21 +136,49 @@ export const emitRefreshProducts = (payload?: RealtimePayload) => {
   emitRealtimeEvent("refreshProducts", payload);
 };
 
+export const MOBILE_RESOURCE_MODULES = [
+  "roles", "users", "sales", "products", "clients", "finances", "reports", "settings", "orders",
+  "advances", "commissions", "payroll", "rooms", "attendance", "overtime", "tips",
+  "gratificaciones", "accounts", "categories", "returns", "dashboard", "private_rooms", "entradas",
+  "quinchos",
+] as const;
+
+type MobileResourceModule = (typeof MOBILE_RESOURCE_MODULES)[number];
+
 const RESOURCE_UPDATED_MODULES: Record<
-  string,
+  MobileResourceModule,
   readonly (keyof typeof REALTIME_EVENT_NAMES)[]
 > = {
+  roles: ["refreshPersonal"],
   users: ["refreshPersonal", "refreshCuentas"],
-  hostesses: ["refreshPersonal"],
-  attendance: ["refreshPersonal"],
-  rooms: ["refreshRooms", "refreshCuentas"],
-  private_rooms: ["refreshRooms", "refreshCuentas"],
-  products: ["refreshProducts", "refreshCategories", "refreshBar"],
-  categories: ["refreshCategories"],
-  clients: ["refreshClients"],
-  entradas: ["refreshEntradas"],
-  accounts: ["refreshRooms", "refreshCuentas"],
   sales: ["refreshRooms", "refreshSales"],
+  products: ["refreshProducts", "refreshCategories", "refreshBar"],
+  clients: ["refreshClients"],
+  finances: ["refreshAnticipos", "refreshCuentas"],
+  reports: ["refreshSales"],
+  settings: [],
+  orders: ["refreshRequests"],
+  advances: ["refreshAnticipos"],
+  commissions: ["refreshSales"],
+  payroll: ["refreshAnticipos", "refreshGratificaciones"],
+  rooms: ["refreshRooms", "refreshCuentas"],
+  attendance: ["refreshPersonal"],
+  overtime: ["refreshAnticipos"],
+  tips: ["refreshSales"],
+  gratificaciones: ["refreshGratificaciones"],
+  accounts: ["refreshRooms", "refreshCuentas"],
+  categories: ["refreshCategories"],
+  returns: ["refreshClients", "refreshEntradas"],
+  dashboard: [],
+  private_rooms: ["refreshRooms", "refreshCuentas"],
+  entradas: ["refreshEntradas"],
+  quinchos: ["refreshClients", "refreshCuentas"],
+};
+
+export const reconcileRealtimeState = () => {
+  for (const [name, event] of Object.entries(REALTIME_EVENT_NAMES)) {
+    if (name.startsWith("refresh")) eventBus.emit(event);
+  }
 };
 
 export const emitResourceUpdatedEvents = (
@@ -157,7 +186,15 @@ export const emitResourceUpdatedEvents = (
   payload?: RealtimePayload,
 ) => {
   if (!module) return;
-  const events = RESOURCE_UPDATED_MODULES[module.toLowerCase()];
-  if (!events) return;
+  const moduleName = module.toLowerCase();
+  if (moduleName === "hostesses") {
+    emitRealtimeEvent("refreshPersonal", payload);
+    return;
+  }
+  const events = RESOURCE_UPDATED_MODULES[moduleName as MobileResourceModule];
+  if (!events) {
+    reconcileRealtimeState();
+    return;
+  }
   events.forEach((event) => emitRealtimeEvent(event, payload));
 };

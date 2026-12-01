@@ -150,6 +150,17 @@ describe('peticiones con renovación de sesión', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it('conserva Retry-After cuando el login responde 429', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ message: 'Demasiadas solicitudes' }),
+      { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '45' } },
+    )));
+
+    const error = await apiClient('/auth/login', { method: 'POST', retries: 0 }).catch(e => e);
+
+    expect(httpDetailsOf(error)).toMatchObject({ status: 429, retryAfter: '45' });
+  });
+
   it('rechaza HTML 200 sin confirmar la sesión', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>Error</html>')));
     await expect(apiClient('/sales', { retries: 0 })).rejects.toBeInstanceOf(InvalidResponseError);
@@ -221,6 +232,7 @@ describe('respuesta 403 (autenticado pero sin permiso)', () => {
     vi.stubGlobal('fetch', fetchMock);
     const error = await apiClient('/admin/panel', { retries: 0 }).catch(e => e);
     expect(httpDetailsOf(error)?.status).toBe(403);
+    expect(httpDetailsOf(error)).toEqual({ status: 403, body: { success: false, message: 'Sin permiso' } });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(TokenStorage.removeTokens).not.toHaveBeenCalled();
     expect(getTokenInMemory()).toBe('viejo');

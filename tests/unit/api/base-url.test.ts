@@ -99,15 +99,32 @@ describe('base-url — host de desarrollo por dispositivo', () => {
       ).toBe(PROD_API_BASE_URL);
     });
 
-    it('en web usa el host del navegador', () => {
+    it('en web usa el origen de la página aunque haya otra URL configurada', () => {
       expect(
         pickBaseUrl({
           isDev: true,
           envUrl: ENV_LOCAL,
           platform: 'web',
-          webHostname: '127.0.0.1',
+          webOrigin: 'http://localhost:4173',
         }),
-      ).toBe('http://127.0.0.1:3000');
+      ).toBe('http://localhost:4173');
+      expect(
+        pickBaseUrl({
+          isDev: false,
+          envUrl: 'https://staging.midominio.com',
+          platform: 'web',
+          webOrigin: 'https://xn--lasmuecasderamon-bub.com',
+        }),
+      ).toBe('https://xn--lasmuecasderamon-bub.com');
+      expect(
+        pickBaseUrl({
+          isDev: true,
+          envUrl: 'http://192.168.1.99:3000',
+          platform: 'web',
+          webOrigin: 'https://dashboard.xn--lasmuecasderamon-bub.com',
+        }),
+      ).toBe('https://dashboard.xn--lasmuecasderamon-bub.com');
+      expect(pickBaseUrl({ isDev: false, envUrl: null, platform: 'web' })).toBe(PROD_API_BASE_URL);
     });
 
     it('sin dev server ni .env usa el puerto de la app (3000)', () => {
@@ -164,6 +181,14 @@ describe('base-url — host de desarrollo por dispositivo', () => {
       const { BASE_URL } = await cargarConDispositivo('ios', null);
 
       expect(BASE_URL).toBe('http://localhost:3000');
+    });
+
+    it('en web construye la API en el origen de la página', async () => {
+      vi.stubGlobal('window', { location: { origin: 'http://localhost:4173' } });
+      const { BASE_URL, API_URL } = await cargarConDispositivo('web', null);
+
+      expect(BASE_URL).toBe('http://localhost:4173');
+      expect(API_URL).toBe('http://localhost:4173/api');
     });
   });
 

@@ -253,6 +253,11 @@ export const configurationsSchema = object({
   })
     .passthrough()
     .optional(),
+  sistema: object({
+    mostrar_menu_servicios: boolean().optional(),
+  })
+    .passthrough()
+    .optional(),
 }).passthrough();
 
 export type LoginInput = z.infer<typeof loginSchema>;

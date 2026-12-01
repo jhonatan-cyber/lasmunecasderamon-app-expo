@@ -3,7 +3,17 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RootLayout from '@/app/_layout';
 import { DEFAULT_PROFILE_ACCENT } from '@/constants/colorTokens';
+import { configuracionesQueryOptions } from '@/services/configuraciones';
 import { resolveThemePalette } from '@/utils/themePalette';
+
+type TestConfigurations = {
+  comisiones?: {
+    threshold_producto_caro?: number;
+    split_tarjeta_venta?: number;
+    split_tarjeta_propina?: number;
+  };
+  facturacion?: { impuesto_iva?: number };
+};
 
 const h = vi.hoisted(() => ({
   platform: 'web',
@@ -14,10 +24,23 @@ const h = vi.hoisted(() => ({
   init: vi.fn(),
   checkAuth: vi.fn(),
   cargar: vi.fn(),
-  apiClientSafe: vi.fn(),
+  fetchQuery: vi.fn(),
+  useQuery: vi.fn<() => { data: TestConfigurations | undefined }>(() => ({ data: undefined })),
+  configurations: undefined as TestConfigurations | undefined,
+  setExpensiveDrinkThreshold: vi.fn(),
+  setCardSplit: vi.fn(),
+  setIvaRate: vi.fn(),
+  appStateChange: vi.fn(),
+  setFocused: vi.fn(),
 }));
 type Children = { children?: ReactNode; style?: { backgroundColor?: string } };
 vi.mock('react-native', () => ({
+  AppState: {
+    addEventListener: (_event: string, listener: (status: string) => void) => {
+      h.appStateChange.mockImplementation(listener);
+      return { remove: vi.fn() };
+    },
+  },
   AccessibilityInfo: { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove: () => { } }) },
   Dimensions: { get: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }) },
   Platform: { get OS() { return h.platform; } },
@@ -53,12 +76,13 @@ vi.mock('@/services/mirror', () => ({ initMirror: h.init }));
 vi.mock('@/services/outbox', () => ({ initOutbox: vi.fn() }));
 vi.mock('@/services/connectivity', () => ({ connectivity: { start: vi.fn() } }));
 vi.mock('@/utils/sentry', () => ({ initSentry: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('@/api/client-safe', () => ({ apiClientSafe: h.apiClientSafe }));
 vi.mock('@/hooks/utils/cuentaUtils', () => ({
-  setExpensiveDrinkThreshold: vi.fn(), setCardSplit: vi.fn(), setIvaRate: vi.fn(),
+  setExpensiveDrinkThreshold: h.setExpensiveDrinkThreshold,
+  setCardSplit: h.setCardSplit,
+  setIvaRate: h.setIvaRate,
 }));
 vi.mock('@/store/authStore', () => ({
-  useAuthStore: (selector: (state: unknown) => unknown) => selector({ isLoading: false, checkAuth: h.checkAuth }),
+  useAuthStore: (selector: (state: unknown) => unknown) => selector({ isLoading: false, user: { id: 'test-user' }, checkAuth: h.checkAuth }),
 }));
 vi.mock('@/store/modoPantallaStore', () => ({
   useModoPantallaStore: (selector: (state: unknown) => unknown) => selector({ cargado: true, cargar: h.cargar }),
@@ -68,8 +92,10 @@ vi.mock('@/hooks/useAppFonts', () => ({ useAppFonts: () => h.fontsReady }));
 vi.mock('@/context/NotificationContext', () => ({ NotificationProvider: ({ children }: Children) => children }));
 vi.mock('@/context/SalesContext', () => ({ SalesProvider: ({ children }: Children) => children }));
 vi.mock('@tanstack/react-query', () => ({
-  QueryClient: class {},
+  focusManager: { setFocused: h.setFocused },
+  QueryClient: class { fetchQuery = h.fetchQuery; },
   QueryClientProvider: ({ children }: Children) => children,
+  useQuery: h.useQuery,
 }));
 
 beforeEach(() => {
@@ -78,7 +104,14 @@ beforeEach(() => {
   h.events.length = 0;
   h.platform = 'web';
   h.prepare.mockReset();
-  h.apiClientSafe.mockReset().mockResolvedValue({ success: false });
+  h.fetchQuery.mockReset().mockResolvedValue(undefined);
+  h.useQuery.mockReset().mockImplementation(() => ({ data: h.configurations }));
+  h.configurations = undefined;
+  h.setExpensiveDrinkThreshold.mockReset();
+  h.setCardSplit.mockReset();
+  h.setIvaRate.mockReset();
+  h.appStateChange.mockReset();
+  h.setFocused.mockReset();
   h.init.mockReset().mockImplementation(() => {
     h.events.push('schema');
     h.ready = true;
@@ -104,8 +137,37 @@ describe('RootLayout: almacenamiento antes de montar pantallas', () => {
     expect(screen.getByText('Pantalla lista')).toBeTruthy();
     expect(h.events).toEqual(['schema']);
     expect(h.init).toHaveBeenCalledTimes(1);
-    expect(h.apiClientSafe).toHaveBeenCalledWith('/configurations', { retries: 1 });
+    expect(h.useQuery).toHaveBeenCalledWith({ ...configuracionesQueryOptions, enabled: true });
     expect(requestIdleCallback).not.toHaveBeenCalled();
+  });
+
+  it('aplica cambios de configuración observados por React Query', async () => {
+    h.ready = true;
+    h.prepare.mockResolvedValue(undefined);
+    h.configurations = {
+      comisiones: {
+        threshold_producto_caro: 15,
+        split_tarjeta_venta: 70,
+        split_tarjeta_propina: 30,
+      },
+      facturacion: { impuesto_iva: 19 },
+    };
+
+    await act(async () => { render(<RootLayout />); });
+
+    expect(h.setExpensiveDrinkThreshold).toHaveBeenCalledWith(15);
+    expect(h.setCardSplit).toHaveBeenCalledWith(0.7, 0.3);
+    expect(h.setIvaRate).toHaveBeenCalledWith(0.19);
+  });
+
+  it('propaga valores numéricos cero como configuración válida', async () => {
+    h.ready = true;
+    h.prepare.mockResolvedValue(undefined);
+    h.configurations = { facturacion: { impuesto_iva: 0 } };
+
+    await act(async () => { render(<RootLayout />); });
+
+    expect(h.setIvaRate).toHaveBeenCalledWith(0);
   });
 
   it('conserva el camino online si la preparación offline falla', async () => {
@@ -114,6 +176,17 @@ describe('RootLayout: almacenamiento antes de montar pantallas', () => {
     await act(async () => { render(<RootLayout />); });
     expect(screen.getByText('Pantalla lista')).toBeTruthy();
     expect(h.init).toHaveBeenCalledTimes(1);
+  });
+
+  it('sincroniza el foco de React Query con el estado de la app', async () => {
+    h.prepare.mockResolvedValue(undefined);
+    await act(async () => { render(<RootLayout />); });
+
+    await act(async () => { h.appStateChange('background'); });
+    expect(h.setFocused).toHaveBeenLastCalledWith(false);
+
+    await act(async () => { h.appStateChange('active'); });
+    expect(h.setFocused).toHaveBeenLastCalledWith(true);
   });
 
   it('no inicializa ni habilita pantallas después de desmontar', async () => {

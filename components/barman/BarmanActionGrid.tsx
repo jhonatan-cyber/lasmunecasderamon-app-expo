@@ -5,12 +5,15 @@ import { useAccentColor } from "@/hooks/useAccentColor";
 interface BarmanActionGridProps {
   /** Transferencias de stock que el servidor todavía no confirmó. */
   pendingTransfers?: number;
+  /** Controla la visibilidad del acceso a Servicios. */
+  mostrarServicios?: boolean;
   /** `true` cuando el servidor confirmó que no hay caja abierta. */
   bloqueado?: boolean;
 }
 
 export const BarmanActionGrid = ({
   pendingTransfers = 0,
+  mostrarServicios = true,
   bloqueado = false,
 }: BarmanActionGridProps) => {
   const { pendingCount, failedCount, isOffline } = useOutbox();
@@ -35,14 +38,16 @@ export const BarmanActionGrid = ({
       route: "/barman/pedidos",
       bloqueoPorCaja: bloqueado,
     },
-    {
-      title: "SERVICIOS",
-      description: "Gestión de privados",
-      icon: "bed",
-      color: accentOnSurface,
-      route: "/barman/servicios",
-      bloqueoPorCaja: bloqueado,
-    },
+    ...(mostrarServicios
+      ? [{
+          title: "SERVICIOS",
+          description: "Gestión de privados",
+          icon: "bed" as const,
+          color: accentOnSurface,
+          route: "/barman/servicios",
+          bloqueoPorCaja: bloqueado,
+        }]
+      : []),
     {
       title: "COVERS",
       description: "Entregar entradas del día",

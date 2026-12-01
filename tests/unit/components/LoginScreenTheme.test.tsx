@@ -49,6 +49,7 @@ vi.mock('@/hooks/useLogin', () => ({
     showPassword: false,
     setShowPassword: vi.fn(),
     error: '',
+    retryAfterSeconds: 0,
     loading: false,
     showQRScanner: false,
     setShowQRScanner: vi.fn(),

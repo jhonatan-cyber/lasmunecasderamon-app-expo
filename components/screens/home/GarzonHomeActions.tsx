@@ -5,6 +5,7 @@ import { useAccentColor } from '@/hooks/useAccentColor';
 interface GarzonHomeActionsProps {
   bloqueado: boolean;
   accentColor: string;
+  mostrarServicios?: boolean;
   onOpenPedidos: () => void;
   onOpenServicios: () => void;
   onOpenEntradas: () => void;
@@ -16,6 +17,7 @@ interface GarzonHomeActionsProps {
 export function GarzonHomeActions({
   bloqueado,
   accentColor,
+  mostrarServicios = true,
   onOpenPedidos,
   onOpenServicios,
   onOpenEntradas,
@@ -34,14 +36,16 @@ export function GarzonHomeActions({
         badge: pendingOrders,
         badgeLabel: "pedidos por entregar",
       },
-      {
-        title: "SERVICIOS",
-        description: "Atenciones activas",
-        icon: "bed",
-        color: accentOnSurface,
-        onPress: onOpenServicios,
-        bloqueoPorCaja: bloqueado && rutaExigeCajaAbierta("/garzon/servicios"),
-      },
+      ...(mostrarServicios
+        ? [{
+            title: "SERVICIOS",
+            description: "Atenciones activas",
+            icon: "bed" as const,
+            color: accentOnSurface,
+            onPress: onOpenServicios,
+            bloqueoPorCaja: bloqueado && rutaExigeCajaAbierta("/garzon/servicios"),
+          }]
+        : []),
       {
         title: "ENTRADAS",
         description: "Cobro en la puerta",

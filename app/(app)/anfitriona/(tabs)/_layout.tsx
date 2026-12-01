@@ -2,13 +2,20 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
 import { useAccentColor } from "@/hooks/useAccentColor";
 import { PremiumTabBar } from "@/components/ui/PremiumTabBar";
 import ProfileEditModal from "@/components/shared/ProfileEditModal";
 import { RegistroAsistenciaModal } from "@/components/shared/RegistroAsistenciaModal";
+import {
+  configuracionesQueryOptions,
+  mostrarServiciosEnMenu,
+} from "@/services/configuraciones";
 
 export default function AnfitrionaTabsLayout() {
   const { bg } = useAccentColor();
+  const { data: configuraciones, isPending } = useQuery(configuracionesQueryOptions);
+  const mostrarServicios = mostrarServiciosEnMenu(configuraciones, isPending);
   const [profileModalVisible, setProfileModalVisible] = useState(false);
   const [showAsistenciaModal, setShowAsistenciaModal] = useState(false);
 
@@ -24,6 +31,7 @@ export default function AnfitrionaTabsLayout() {
           name="servicios"
           options={{
             title: "Servicios",
+            href: mostrarServicios ? undefined : null,
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="heart" size={size} color={String(color)} />
             ),

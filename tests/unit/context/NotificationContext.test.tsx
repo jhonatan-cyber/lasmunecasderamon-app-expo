@@ -8,6 +8,11 @@ const h = vi.hoisted(() => ({
   instances: [] as { close: ReturnType<typeof vi.fn>; handlers: Record<string, (e?: unknown) => void> }[],
   handleNotificationEvent: vi.fn(),
   emitSseEvent: vi.fn(),
+  emitResourceUpdatedEvents: vi.fn(),
+  reconcileRealtimeState: vi.fn(),
+  getQueryData: vi.fn(),
+  setQueryData: vi.fn(),
+  invalidateQueries: vi.fn(),
 }));
 
 vi.mock('react-native', () => ({
@@ -36,6 +41,23 @@ vi.mock('react-native-sse', () => {
 });
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({
+    getQueryData: h.getQueryData,
+    setQueryData: h.setQueryData,
+    invalidateQueries: h.invalidateQueries,
+  }),
+}));
+vi.mock('@/services/configuraciones', () => ({
+  CONFIGURACIONES_QUERY_KEY: ['configurations'],
+  actualizarMostrarServicios: (configuraciones: { sistema?: Record<string, unknown> } | undefined, mostrarServicios: boolean) =>
+    configuraciones
+      ? {
+          ...configuraciones,
+          sistema: { ...configuraciones.sistema, mostrar_menu_servicios: mostrarServicios },
+        }
+      : configuraciones,
+}));
 vi.mock('@/store/authStore', () => ({
   useAuthStore: (selector: (state: unknown) => unknown) =>
     selector({ user: { id: 7, rol: 'cajero' } }),
@@ -58,6 +80,8 @@ vi.mock('@/services/pushNotifications', () => ({
 }));
 vi.mock('@/utils/realtime', () => ({
   emitSseEvent: h.emitSseEvent,
+  emitResourceUpdatedEvents: h.emitResourceUpdatedEvents,
+  reconcileRealtimeState: h.reconcileRealtimeState,
   isSseControlEvent: vi.fn(() => false),
 }));
 vi.mock('@/context/notifications/handleServerEvent', () => ({
@@ -75,6 +99,11 @@ beforeEach(() => {
   h.instances = [];
   h.handleNotificationEvent.mockClear();
   h.emitSseEvent.mockClear();
+  h.emitResourceUpdatedEvents.mockClear();
+  h.reconcileRealtimeState.mockClear();
+  h.getQueryData.mockReset();
+  h.setQueryData.mockReset();
+  h.invalidateQueries.mockReset();
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
@@ -107,6 +136,93 @@ describe('NotificationContext: ciclo de vida del SSE según el estado de la app'
       expect.objectContaining({ user: { id: 7, rol: 'cajero' } }),
     );
     expect(h.emitSseEvent).toHaveBeenCalledWith(payload);
+  });
+
+  it('actualiza en vivo la caché de configuraciones al recibir el SSE', async () => {
+    h.getQueryData.mockReturnValue({ sistema: { mostrar_menu_servicios: true } });
+    await renderConnected();
+
+    act(() => {
+      h.instances[0].handlers.message({
+        data: JSON.stringify({
+          type: 'configurations_updated',
+          data: { mostrar_menu_servicios: false },
+        }),
+      });
+    });
+
+    expect(h.setQueryData).toHaveBeenCalledWith(
+      ['configurations'],
+      { sistema: { mostrar_menu_servicios: false } },
+    );
+    expect(h.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['configurations'] });
+  });
+
+  it('invalida la configuración completa para cualquier cambio de settings', async () => {
+    h.getQueryData.mockReturnValue(undefined);
+    await renderConnected();
+
+    act(() => {
+      h.instances[0].handlers.message({
+        data: JSON.stringify({
+          type: 'configurations_updated',
+          data: { claves: ['facturacion.impuesto_iva'] },
+        }),
+      });
+    });
+
+    expect(h.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['configurations'] });
+  });
+
+  it('invalida los datos de todos los módulos al recibir una mutación genérica', async () => {
+    const payload = { type: 'resource_updated', data: { module: 'quinchos' } };
+    await renderConnected();
+
+    act(() => {
+      h.instances[0].handlers.message({ data: JSON.stringify(payload) });
+    });
+
+    expect(h.emitResourceUpdatedEvents).toHaveBeenCalledWith('quinchos', payload);
+    expect(h.invalidateQueries).toHaveBeenCalledWith({ refetchType: 'active' });
+  });
+
+  it('reconcilia pantallas legadas si una mutación llega sin módulo', async () => {
+    await renderConnected();
+
+    act(() => {
+      h.instances[0].handlers.message({
+        data: JSON.stringify({ type: 'resource_updated' }),
+      });
+    });
+
+    expect(h.reconcileRealtimeState).toHaveBeenCalledOnce();
+    expect(h.invalidateQueries).toHaveBeenCalledWith({ refetchType: 'active' });
+  });
+
+  it('reconcilia las consultas y pantallas al abrir el SSE tras reconectar', async () => {
+    await renderConnected();
+
+    act(() => h.instances[0].handlers.open());
+
+    expect(h.invalidateQueries).toHaveBeenCalledWith({ refetchType: 'active' });
+    expect(h.reconcileRealtimeState).toHaveBeenCalledOnce();
+  });
+
+  it('invalida la configuración si aún no existe en la caché', async () => {
+    h.getQueryData.mockReturnValue(undefined);
+    await renderConnected();
+
+    act(() => {
+      h.instances[0].handlers.message({
+        data: JSON.stringify({
+          type: 'configurations_updated',
+          data: { mostrar_menu_servicios: true },
+        }),
+      });
+    });
+
+    expect(h.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['configurations'] });
+    expect(h.setQueryData).not.toHaveBeenCalled();
   });
 
   it('cierra la conexión al pasar a segundo plano', async () => {
