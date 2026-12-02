@@ -18,26 +18,31 @@ overrides:
   brace-expansion@^5: '>=5.0.12 <6'
   browserslist: '>=4.28.7'
   compression: '>=1.8.2'
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
   decode-uri-component: '>=0.5.1'
   esbuild: '>=0.28.1'
   'expo-splash-screen>@expo/config-plugins': '57.0.11'
   fast-uri: '>=3.1.2'
   flatted: '>=3.4.1'
   follow-redirects: '>=1.16.0'
+  glob@>=13.0.5 <=14.0.5: ^14.0.6
   glob@^13: '>=14.0.4 <15'
   js-yaml: '>=4.3.2 <5'
+  minimatch@>=7.4.0 <=11.0.7: ^11.0.8
   minimatch@^10: '>=11.0.5 <12'
   nanoid@^3: '>=3.3.18 <4'
   node-forge: '>=1.4.3 <2'
+  node-forge@<=1.4.3: ^1.4.4
   picomatch: '^2.3.2'
   postcss: '>=8.5.23 <9'
   qs: '>=6.16.1 <7'
   shell-quote: '>=1.11.0'
   source-map-js: '>=1.2.2'
   tar: '>=7.5.11'
+  terser@>=5.0.0 <5.51.3: ^5.51.3
   undici: '>=8.10.2 <9'
   uuid@^11: '>=11.1.1 <12'
-  ws: '>=8.21.0 <9'
+  ws: '>=8.23.0 <9'
 
 permissions:
   expo-sqlite:
