@@ -13,6 +13,13 @@
       "skillPath": "skills/design-mobile-apps/SKILL.md",
       "computedHash": "eec6dae3f26f8f154fe190a53387f0b2eab39aa120932d5c33af7f3284f04b10"
     },
+    "expo-sqlite": {
+      "source": "expo/expo",
+      "commit": "c97dc85eecd5bbd3dd1b77f15ed9cb2a2f92ae92",
+      "sourceType": "github",
+      "skillPath": "packages/expo-sqlite/skills/expo-sqlite/SKILL.md",
+      "computedHash": "96e3b7c3890522e8359db75bf18f790f1ca1503777f01f04f7574ebd977f1a78"
+    },
     "find-skills": {
       "source": "vercel-labs/skills",
       "sourceType": "github",
@@ -32,11 +39,6 @@
       "skillPath": "skills/karpathy-guidelines/SKILL.md",
       "computedHash": "e64131803b0a34b8c39afc11338a74f8305cf8f69f750620bdf6cb38f6865c52"
     },
-    "tailwind-design-system": {
-      "source": "wshobson/agents",
-      "sourceType": "github",
-      "computedHash": "94f2264164fecc38577890c699e022f0285f36d37b574311ac3d36b0ee347c0b"
-    },
     "ui-ux-pro-max": {
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github",
@@ -45,7 +47,7 @@
     "vercel-react-native-skills": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
-      "computedHash": ""
+      "computedHash": "3460ea5a69acc11029c2d6f01be0550848a9be2fd6cb121a5e28a59e3ebaddbb"
     }
   }
 }
