@@ -392,15 +392,6 @@ export function createOutboxService(
         const summary: FlushSummary = { skipped: false, sent: 0, pending: 0, failed: 0 };
 
         try {
-
-            if (owner) {
-                try {
-                    repository.adoptUnowned(owner);
-                } catch (error) {
-                    logger.captureException(error, { context: 'outbox:adoptUnowned' });
-                }
-            }
-
             for (const intent of orderFlushable(repository.listFlushable(maxAttempts))) {
                 if (activeOwner() !== owner || !hasSession() || isOffline()) break;
                 if ((intent.nextAttemptAt ?? 0) > now()) continue;

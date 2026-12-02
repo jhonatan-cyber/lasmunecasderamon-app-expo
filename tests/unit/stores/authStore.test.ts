@@ -1,7 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { apiClientSafe } from '@/api/client';
 import { attachHttpDetails, httpDetailsOf } from '@/api/errors';
 import { useAuthStore } from '@/store/authStore';
+import { OFFLINE_SESSION_STORAGE_KEY } from '@/utils/offlineSession';
 
 describe('authStore', () => {
     beforeEach(() => {
@@ -233,6 +235,61 @@ describe('authStore', () => {
     });
 
     describe('checkAuth', () => {
+        it('termina el arranque si las consultas biométricas no responden', async () => {
+            const getItemSpy = vi.spyOn(AsyncStorage, 'getItem').mockImplementation(async (key) =>
+                key === 'biometricEnabled' ? new Promise<string | null>(() => {}) : null
+            );
+            const biometricSpy = vi
+                .spyOn(useAuthStore.getState(), 'checkBiometricAvailability')
+                .mockReturnValue(new Promise<void>(() => {}));
+
+            vi.useFakeTimers();
+            try {
+                const checkAuth = useAuthStore.getState().checkAuth();
+                await vi.advanceTimersByTimeAsync(2000);
+
+                expect(useAuthStore.getState().isLoading).toBe(false);
+                await checkAuth;
+            } finally {
+                getItemSpy.mockRestore();
+                biometricSpy.mockRestore();
+                vi.useRealTimers();
+            }
+        });
+
+        it('conserva la sesión si la lectura del marcador offline excede el límite', async () => {
+            const { TokenStorage } = await import('@/utils/tokenStorage');
+            const user = {
+                id: '1',
+                name: 'Test',
+                email: 'test@test.com',
+                role: 'admin',
+                foto: '',
+                lastName: '',
+                username: 'test',
+            };
+            vi.mocked(TokenStorage.getToken).mockResolvedValue('test-token');
+            const getItemSpy = vi.spyOn(AsyncStorage, 'getItem').mockImplementation(async (key) => {
+                if (key === 'user') return JSON.stringify(user);
+                if (key === OFFLINE_SESSION_STORAGE_KEY) return new Promise<string | null>(() => {});
+                return null;
+            });
+
+            vi.useFakeTimers();
+            try {
+                const checkAuth = useAuthStore.getState().checkAuth();
+                await vi.advanceTimersByTimeAsync(2000);
+
+                expect(useAuthStore.getState().isLoading).toBe(false);
+                expect(useAuthStore.getState().user).toEqual(user);
+                expect(useAuthStore.getState().token).toBe('test-token');
+                await checkAuth;
+            } finally {
+                getItemSpy.mockRestore();
+                vi.useRealTimers();
+            }
+        });
+
         it('debe establecer isLoading en false al finalizar', async () => {
             await useAuthStore.getState().checkAuth();
             expect(useAuthStore.getState().isLoading).toBe(false);

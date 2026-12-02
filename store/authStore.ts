@@ -23,6 +23,8 @@ import { create } from 'zustand';
 
 export type { TempAuthData, User } from './authTypes';
 
+const AUTH_CHECK_TIMEOUT_MS = 2000;
+
 export const useAuthStore = create<AuthState>((set, get) => {
 
     setUnauthorizedHandler(() => {
@@ -236,30 +238,21 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         checkAuth: async () => {
             try {
-                const withTimeout = <T>(promise: Promise<T>, timeoutMs: number): Promise<T | null> => {
+                const withTimeout = <T>(promise: Promise<T>, timeoutMs: number): Promise<T> => {
                     let timeoutHandle: ReturnType<typeof setTimeout>;
-                    const timeoutPromise = new Promise<null>((_, reject) => {
+                    const timeoutPromise = new Promise<T>((_, reject) => {
                         timeoutHandle = setTimeout(() => reject(new Error('Timeout')), timeoutMs);
                     });
-                    return Promise.race([promise, timeoutPromise]).then(
-                        (result) => {
-                            clearTimeout(timeoutHandle);
-                            return result;
-                        },
-                        (err) => {
-                            clearTimeout(timeoutHandle);
-                            throw err;
-                        },
-                    );
+                    return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timeoutHandle));
                 };
 
                 // Lecturas independientes en paralelo (antes seriales con peor
                 // caso >4s de splash). Cada una tolera su propio fallo.
                 const [token, userStr, biometricEnabled] = await Promise.all([
-                    withTimeout(TokenStorage.getToken(), 2000).catch(() => null),
-                    withTimeout(AsyncStorage.getItem('user'), 2000).catch(() => null),
-                    AsyncStorage.getItem('biometricEnabled').catch(() => null),
-                    get().checkBiometricAvailability().catch(() => undefined),
+                    withTimeout(TokenStorage.getToken(), AUTH_CHECK_TIMEOUT_MS).catch(() => null),
+                    withTimeout(AsyncStorage.getItem('user'), AUTH_CHECK_TIMEOUT_MS).catch(() => null),
+                    withTimeout(AsyncStorage.getItem('biometricEnabled'), AUTH_CHECK_TIMEOUT_MS).catch(() => null),
+                    withTimeout(get().checkBiometricAvailability(), AUTH_CHECK_TIMEOUT_MS).catch(() => undefined),
                 ]);
                 if (token && userStr) {
                     setTokenInMemory(token);
@@ -276,7 +269,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
                         // (login o primer 2xx vía setSessionConfirmedHandler).
                         // Crear gracia aquí dejaba operar 12h con un token que
                         // el backend ya pudo haber revocado.
-                        await get().loadOfflineSession();
+                        await withTimeout(
+                            get().loadOfflineSession(),
+                            AUTH_CHECK_TIMEOUT_MS,
+                        ).catch(() => null);
                     } catch {
                         // user corrupto en disco: se arranca sin sesión.
                         setTokenInMemory(null);

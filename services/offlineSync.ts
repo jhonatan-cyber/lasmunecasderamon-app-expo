@@ -3,9 +3,8 @@
  * `services/outbox` (SQLite, idempotente, con estados visibles).
  *
  * Se conserva el drenado para no varar colas ya guardadas en dispositivos
- * (`offline_request_queue`). El envío pasa por `apiClientSafe`, que desde la
- * Fase 1 añade `x-idempotency-key` global, así que el drenado legacy también
- * quedó idempotente.
+ * (`offline_request_queue`). Cada envío usa el id persistido como
+ * `x-idempotency-key` para mantener la idempotencia entre reintentos.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -144,10 +143,11 @@ class OfflineSyncManager {
 
             for (const req of queue) {
                 try {
-                    // apiClientSafe añade x-idempotency-key: el reenvío no duplica.
+                    // Reutiliza el id persistido también entre distintos intentos.
                     await apiClientSafe(req.endpoint, {
                         method: req.method,
                         body: JSON.stringify(req.body),
+                        headers: { 'x-idempotency-key': req.id },
                         retries: 0
                     });
                     successCount++;

@@ -551,7 +551,7 @@ describe('outbox · servicio', () => {
     });
 });
 
-describe('outbox · adopción de operaciones sin dueño', () => {
+describe('outbox · cuarentena de operaciones sin dueño', () => {
     let driver: ReturnType<typeof createNodeSqliteMirrorDriver>;
 
     beforeEach(() => {
@@ -567,10 +567,9 @@ describe('outbox · adopción de operaciones sin dueño', () => {
     const encolarSinDueno = () => {
         const repo = createOutboxRepository(driver, { now: () => NOW, createId: () => 'huerfana' });
         repo.enqueue({ type: 'order.create', payload: PEDIDO });
-        return repo;
     };
 
-    it('debe reclamar y enviar las filas guardadas sin sesión', async () => {
+    it('no adopta ni envía filas sin dueño y continúa drenando las de la sesión', async () => {
         encolarSinDueno();
 
         const conSesion = createOutboxRepository(driver, { now: () => NOW, ownerId: () => 'u-1' });
@@ -581,28 +580,21 @@ describe('outbox · adopción de operaciones sin dueño', () => {
             senders: { 'order.create': send } as never,
         });
 
-        // Sin sesión al guardarse quedó con `owner_id NULL`: el filtro por dueño
-        // la deja fuera de la cola y sin adopción nunca se enviaría.
+        // El filtro por dueño la deja fuera de la cola de la sesión activa.
         expect(conSesion.countUnowned()).toBe(1);
         expect(conSesion.list()).toEqual([]);
 
+        const propia = outbox.enqueue({ type: 'order.create', payload: PEDIDO });
         const summary = await outbox.flush();
 
         expect(send).toHaveBeenCalledTimes(1);
+        expect(send.mock.calls[0][0].id).toBe(propia.id);
         expect(summary).toEqual({ skipped: false, sent: 1, pending: 0, failed: 0 });
-        expect(conSesion.countUnowned()).toBe(0);
-        // Confirmada: no queda rastro en SQLite.
-        expect(conSesion.countAll()).toBe(0);
-    });
-
-    it('no debe adoptar filas ya resueltas', async () => {
-        const sinDueno = encolarSinDueno();
-        sinDueno.markApplied('huerfana', { success: true });
-
-        const conSesion = createOutboxRepository(driver, { now: () => NOW, ownerId: () => 'u-1' });
-
-        expect(conSesion.adoptUnowned('u-1')).toBe(0);
+        expect(conSesion.countUnowned()).toBe(1);
         expect(conSesion.countAll()).toBe(1);
+        expect(driver.getFirst<{ owner_id: string | null; status: string; attempts: number }>(
+            "SELECT owner_id, status, attempts FROM outbox WHERE id = 'huerfana'"
+        )).toEqual({ owner_id: null, status: 'pendiente', attempts: 0 });
     });
 });
 

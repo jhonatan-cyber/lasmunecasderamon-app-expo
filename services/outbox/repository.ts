@@ -37,7 +37,6 @@ export interface OutboxRepository {
     countAll(): number;
     hasUnresolvedConsumptions(accountId: string): boolean;
     countUnowned(): number;
-    adoptUnowned(ownerId: string): number;
 }
 
 export const OUTBOX_PRUNE_DEFAULTS = {
@@ -122,8 +121,7 @@ export function createOutboxRepository(
         driver.getAll<OutboxRow>(...scoped(sql, params)).map(mapRow);
 
     /**
-     * Filas sin dueño, sin `scoped`: el filtro por dueño es justamente lo que
-     * deja estas filas fuera de todo, incluida su propia adopción.
+     * Cuenta las filas sin dueño para mantenerlas apartadas del drenado normal.
      */
     const countUnownedRows = (): number =>
         Number(
@@ -281,21 +279,5 @@ export function createOutboxRepository(
             return payload?.id_cuenta === undefined || payload.id_cuenta === null || String(payload.id_cuenta) === accountId;
         }),
         countUnowned: countUnownedRows,
-
-        /**
-         * SQL directo, sin `scoped`: el filtro por dueño es justamente lo que
-         * deja estas filas fuera de todo, incluida su propia adopción.
-         */
-        adoptUnowned: (ownerId: string) => {
-            const antes = countUnownedRows();
-            if (!antes) return 0;
-
-            driver.run(
-                `UPDATE outbox SET owner_id = ?
-                  WHERE owner_id IS NULL AND status IN ('pendiente', 'enviando', 'fallida')`,
-                [ownerId]
-            );
-            return antes - countUnownedRows();
-        },
     };
 }

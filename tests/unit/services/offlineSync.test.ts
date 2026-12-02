@@ -84,6 +84,31 @@ describe('offlineSync y la conectividad unificada', () => {
         );
     });
 
+    it('mantiene la clave de idempotencia guardada entre reintentos', async () => {
+        const { apiClientSafe } = await import('@/api/client-safe');
+        connectivity.handleNetworkState({ isConnected: false });
+        await offlineSync.queueRequest('/orders', 'POST', { codigo: 'ABC12345' });
+        const queuedRequest = (await offlineSync.getQueue())[0];
+
+        vi.mocked(apiClientSafe)
+            .mockClear()
+            .mockRejectedValueOnce(new Error('respuesta perdida'))
+            .mockResolvedValue({ success: true, data: [] });
+        connectivity.handleNetworkState({ isConnected: true });
+
+        await vi.waitFor(async () => {
+            expect((await offlineSync.getQueue())[0]?.retries).toBe(1);
+        });
+        await new Promise(resolve => setTimeout(resolve, 0));
+        await offlineSync.triggerSync();
+
+        expect(await offlineSync.getPendingCount()).toBe(0);
+        const idempotencyKeys = vi.mocked(apiClientSafe).mock.calls.map(([, options]) =>
+            new Headers(options?.headers).get('x-idempotency-key')
+        );
+        expect(idempotencyKeys).toEqual([queuedRequest.id, queuedRequest.id]);
+    });
+
     it('conserva los agotados en fallidos en vez de descartarlos en silencio', async () => {
         const { apiClientSafe } = await import('@/api/client-safe');
         connectivity.handleNetworkState({ isConnected: false });
