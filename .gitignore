@@ -62,3 +62,6 @@ propfiles.txt
 eas-build*.log
 # Local AI runtime state
 .atl/
+
+# Generated Graphify output
+/graphify-out/
