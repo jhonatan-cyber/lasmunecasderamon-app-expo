@@ -111,7 +111,7 @@ export const PremiumHeaderActions = ({
                     borderWidth={1}
                 />
             )}
-            {showNotifications && !isAdmin && (
+            {showNotifications && (
                 <IconButton
                     icon="notifications-outline"
                     accessibilityLabel={

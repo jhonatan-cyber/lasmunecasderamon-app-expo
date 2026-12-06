@@ -56,12 +56,12 @@ afterEach(() => {
 });
 
 describe('PremiumHeaderActions — acciones del header según rol', () => {
-  it('oculta campana, asistencia (QR), personal y enrolar para un administrador', () => {
+  it('muestra la campana y oculta asistencia (QR), personal y enrolar para un administrador', () => {
     setSession('administrador');
 
     renderHeader();
 
-    expect(screen.queryByText('notifications-outline')).toBeNull();
+    expect(screen.getByText('notifications-outline')).toBeDefined();
     expect(screen.queryByText('qr-code')).toBeNull();
     expect(screen.queryByText('people')).toBeNull();
     expect(screen.queryByText('finger-print')).toBeNull();

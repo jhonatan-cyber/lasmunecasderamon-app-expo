@@ -32,7 +32,7 @@ export const CajeroActionGrid = ({
     ? [
         { title: "ESTADO DE CAJA", description: "Turno abierto y resumen", icon: "cash" as const, color: accentOnSurface, route: "/cajero/caja" },
         { title: "RESUMEN", description: "Calendario de actividad", icon: "stats-chart" as const, color: accentColor, route: "/cajero/resumen" },
-        { title: "ASISTENCIA LOCAL", description: "Quiénes marcaron hoy", icon: "calendar" as const, color: accentUi, route: "/cajero/asistencia-local" },
+        { title: "ASISTENCIAS", description: "Resumen de asistencia del personal", icon: "calendar" as const, color: accentUi, route: "/cajero/asistencia-local" },
         { title: "VENTAS", description: "Listado de ventas", icon: "cart" as const, color: accentOnSurface, route: "/cajero/ventas" },
         { title: "SERVICIOS", description: "Listado de servicios", icon: "bed" as const, color: accentColor, route: "/cajero/servicios" },
         { title: "COMPRAS", description: "Compras y proveedores", icon: "bag-handle" as const, color: accentUi, route: "/cajero/compras" },
