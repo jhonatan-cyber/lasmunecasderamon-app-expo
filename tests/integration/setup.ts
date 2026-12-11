@@ -1,28 +1,33 @@
 import { vi } from 'vitest';
-
-/**
- * Setup de las pruebas de integración.
- *
- * Es deliberadamente **mucho más chico** que el de las unitarias: acá lo que se
- * prueba es justamente la cadena real (`apiClient` con `fetch`, conectividad,
- * SQLite), así que no se mockean ni el cliente HTTP ni la conectividad. Sólo se
- * reemplazan las fronteras que no existen en Node: los módulos nativos de Expo
- * y el almacenamiento del dispositivo.
- */
+import { PROD_API_BASE_URL } from '@lasmunecasderamon/config';
 
 (globalThis as Record<string, unknown>).__DEV__ = true;
 
-// URL del dashboard. La del working copy apunta a local; se puede cambiar sin
-// tocar archivos con `DASHBOARD_URL=... pnpm test:integration`.
-const dashboardUrl = process.env.DASHBOARD_URL || 'http://127.0.0.1:3000';
+const dashboardUrl = (process.env.DASHBOARD_URL || 'http://127.0.0.1:3000').replace(/\/+$/, '');
 process.env.EXPO_PUBLIC_API_BASE_URL = dashboardUrl;
+
+/**
+ * `api/base-url.ts` resuelve la URL de la API por origen cuando la plataforma es
+ * web (es lo que evita CORS en el navegador). Este arnés corre en node, donde no
+ * hay `window`: sin este emulado la resolución caería en PROD_API_BASE_URL y las
+ * pruebas hablarían con producción. Con el origen emulado, `DASHBOARD_URL` es la
+ * URL real del dashboard contra el que se prueba.
+ */
+(globalThis as Record<string, unknown>).window = {
+    location: { origin: dashboardUrl },
+};
+
+// El arnés escribe sondas de idempotencia en el servidor: nunca contra producción.
+if (new URL(dashboardUrl).hostname === new URL(PROD_API_BASE_URL).hostname) {
+    throw new Error(
+        `El arnés de integración no puede correr contra producción (${dashboardUrl}).`,
+    );
+}
 
 vi.mock('expo-constants', () => ({
     default: { expoConfig: null, manifest: null, sessionId: 'integration', installationId: 'test' },
 }));
 
-// Red del dispositivo: se gobierna a mano desde cada test con
-// `connectivity.handleNetworkState`, así que el listener nativo no existe.
 vi.mock('expo-network', () => ({
     getNetworkStateAsync: vi.fn(() =>
         Promise.resolve({ isConnected: true, isInternetReachable: true, type: 'WIFI' })
@@ -31,8 +36,6 @@ vi.mock('expo-network', () => ({
     NetworkStateType: { NONE: 'NONE', WIFI: 'WIFI', CELLULAR: 'CELLULAR' },
 }));
 
-// `services/mirror/driver.ts` importa expo-sqlite al cargar el módulo; el driver
-// real que usa esta prueba es el de `node:sqlite` inyectado desde el test.
 vi.mock('expo-sqlite', () => ({
     openDatabaseSync: vi.fn(() => ({
         execSync: vi.fn(),
@@ -47,8 +50,6 @@ vi.mock('react-native', () => ({
     Platform: { OS: 'web', select: (obj: any) => obj?.web ?? obj?.default },
 }));
 
-// `store/authStore -> auth/biometricActions` importa expo-local-authentication;
-// módulo nativo que no existe en Node (igual que en el setup de las unitarias).
 vi.mock('expo-local-authentication', () => ({
     hasHardwareAsync: vi.fn(() => Promise.resolve(false)),
     isEnrolledAsync: vi.fn(() => Promise.resolve(false)),
@@ -93,8 +94,6 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     },
 }));
 
-// Sentry no tiene sentido fuera del dispositivo; se silencia para que la
-// consola de la prueba quede legible.
 vi.mock('@/utils/sentry', () => ({
     addBreadcrumb: vi.fn(),
     captureException: vi.fn(),

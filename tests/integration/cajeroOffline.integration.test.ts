@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { API_URL, apiClientSafe, setTokenInMemory } from '@/api/client';
+import { API_URL, apiClientSafe } from '@/api/client';
 import { connectivity } from '@/services/connectivity';
 import { getMirror, MIRROR_KEYS, MIRROR_MAX_AGE_MS, setMirrorForTests } from '@/services/mirror';
 import { createMirrorRepository, type MirrorRepository } from '@/services/mirror/repository';
@@ -12,41 +12,14 @@ import {
     type OutboxService,
 } from '@/services/outbox/service';
 import type { OutboxIntent } from '@/services/outbox/types';
+import { TokenStorage } from '@/utils/tokenStorage';
 import { createNodeSqliteMirrorDriver } from '../helpers/nodeSqliteMirrorDriver';
-
-/**
- * Prueba de integración del modo offline del cajero **contra el dashboard real**.
- *
- * Qué ejercita de verdad (nada mockeado): `apiClient` con `fetch` y token real,
- * el espejo y la cola sobre SQLite real, la conectividad unificada, los payloads
- * reales y el servidor real con su idempotencia.
- *
- * Qué NO puede ejercitar y por qué:
- *
- * - el SQLite **nativo** de Expo (`expo-sqlite`) y la UI: no hay dispositivo ni
- *   emulador en esta máquina (sin `adb`, sin SDK de Android, Windows sin
- *   Xcode). El SQL es el mismo y corre contra `node:sqlite`, así que el esquema
- *   y las consultas sí se ejecutan de verdad;
- * - una venta que el servidor **acepte** (2xx): escribiría venta, stock, caja,
- *   comisiones y propinas, y revertir eso a mano es más riesgoso que el valor
- *   que agrega. El camino que se prueba acá es el que importa para el offline:
- *   que el servidor **no vuelva a ejecutar** una operación ya vista.
- *
- * Requiere el dashboard levantado (`PORT=3000 pnpm dev` en el repo del
- * dashboard). Si no responde, la suite se saltea sola.
- */
 
 const CAJERO = { email: 'Pepe', password: '10101010' };
 const CUENTA_INEXISTENTE = '00000000-0000-0000-0000-000000000000';
 
-/** Prefijo de las claves de esta corrida, para poder limpiarlas del servidor. */
 const RUN = `probe-integracion-${Date.now()}-`;
 
-/**
- * ¿Está el dashboard? Cualquier respuesta HTTP cuenta como «sí»: el endpoint
- * está detrás del middleware de sesión y contesta 401 sin token, que es una
- * respuesta perfectamente válida. Sólo un fallo de red significa «no está».
- */
 const serverUp = await (async () => {
     try {
         await fetch(`${API_URL}/sales?limit=1`, { method: 'GET' });
@@ -82,12 +55,15 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
             body: JSON.stringify(CAJERO),
         });
 
-        const body = (await res.json()) as { token?: string };
+        const body = (await res.json()) as { token?: string; refreshToken?: string };
         token = body.token ?? '';
         expect(token, 'el login del cajero tiene que devolver token').not.toBe('');
 
-        // El mismo token que usaría la app: `apiClient` lo lee de memoria.
-        setTokenInMemory(token);
+        // El token vive en el storage (no hay caché en memoria): hay que guardarlo
+        // ahí, como hace la app real al iniciar sesión. Si no, las peticiones
+        // salen sin cabecera Authorization y el servidor responde 401.
+        await TokenStorage.saveToken(token);
+        if (body.refreshToken) await TokenStorage.saveRefreshToken(body.refreshToken);
 
         driver = createNodeSqliteMirrorDriver();
         ensureMirrorSchema(driver);
@@ -102,8 +78,9 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
         goOnline();
     });
 
-    afterAll(() => {
+    afterAll(async () => {
         outbox?.clear();
+        await TokenStorage.removeTokens().catch(() => undefined);
         setMirrorForTests(null);
         driver?.close();
     });
@@ -138,8 +115,7 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
             async ({ key, endpoint, maxAgeMs }) => {
                 const clave = key();
 
-                // 1) Con red: el dato viene del servidor y queda espejado.
-                const online = await mirror.readThroughDetailed<any>(
+const online = await mirror.readThroughDetailed<any>(
                     clave,
                     () => apiClientSafe(endpoint()),
                     { maxAgeMs }
@@ -152,10 +128,7 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
                 expect(guardado, `«${clave}» tiene que quedar en SQLite`).not.toBeNull();
                 expect(guardado!.data).toEqual(online.data);
 
-                // 2) Sin red: sale del espejo. El fetcher lanza a propósito, así
-                // que si el espejo no sirviera el test falla en vez de pasar por
-                // una petición que no debería existir.
-                goOffline();
+goOffline();
                 try {
                     const offline = await mirror.readThroughDetailed<any>(
                         clave,
@@ -204,9 +177,8 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
                 },
                 label: 'Sonda consumos',
             });
-            // Cobro de cuenta al endpoint transaccional: misma cuenta inexistente,
-            // para ver cómo reacciona el servidor nuevo sin tocar negocio.
-            cobroIntent = await outbox.enqueueAndSend({
+
+cobroIntent = await outbox.enqueueAndSend({
                 type: 'account.checkout',
                 payload: {
                     id_cuenta: CUENTA_INEXISTENTE,
@@ -222,15 +194,11 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
             expect(cobroIntent.status).toBe('pendiente');
             expect(outbox.pendingCount()).toBe(3);
 
-            // Selladas con la hora del dispositivo en el momento de la operación,
-            // no con la hora de sincronización: sin esto la venta caería en otro
-            // turno al sincronizar.
-            const deviceDate = (ventaIntent.payload as any).device_date;
+const deviceDate = (ventaIntent.payload as any).device_date;
             expect(typeof deviceDate).toBe('string');
             expect(Math.abs(new Date(deviceDate).getTime() - t0)).toBeLessThan(5_000);
 
-            // Quedaron en la base del dispositivo, no sólo en memoria.
-            const enSqlite = driver.getAll<{ id: string }>('SELECT id FROM outbox ORDER BY created_at');
+const enSqlite = driver.getAll<{ id: string }>('SELECT id FROM outbox ORDER BY created_at');
             expect(enSqlite.map(row => row.id)).toEqual([
                 ventaIntent.id,
                 consumosIntent.id,
@@ -248,42 +216,25 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
             const consumos = repository.get(consumosIntent.id)!;
             const cobro = repository.get(cobroIntent.id)!;
 
-            // Las dos fueron rechazadas o falladas por el servidor (no son
-            // operaciones válidas), y ninguna quedó pendiente: la cola no
-            // reintenta lo que el servidor ya contestó.
-            expect(venta.status).toBe('fallida');
+expect(venta.status).toBe('fallida');
             expect(venta.lastError).toContain('Al menos un detalle es requerido');
 
-            // El motivo es el del servidor con la ruta de consumos sobre una
-            // cuenta inexistente (hoy 500, ver informe); lo importante es que el
-            // envío llegó, volvió con un motivo y no quedó reintentándose solo.
-            expect(consumos.status).toBe('fallida');
+expect(consumos.status).toBe('fallida');
             expect(consumos.lastError).toBeTruthy();
 
-            // El cobro de la misma cuenta no se manda: `checkoutBlocked`
-            // retiene todo cobro mientras sus consumos estén sin resolver,
-            // incluso en revisión ('fallida'), porque el cobro cierra la
-            // cuenta y pasaría por alto consumos que el servidor aún no
-            // registró.
-            expect(cobro.status).toBe('pendiente');
+expect(cobro.status).toBe('pendiente');
             expect(cobro.lastError).toBe('Primero sincroniza o revisa los consumos de esta cuenta.');
 
-            // El cobro retenido sigue en la cola, a la espera de la revisión
-            // manual de sus consumos; el bloqueo evita que se reintente solo.
-            expect(repository.listFlushable(6)).toHaveLength(1);
+expect(repository.listFlushable(6)).toHaveLength(1);
 
-            // El sello del momento de la operación sobrevive al envío.
-            expect((repository.get(ventaIntent.id)!.payload as any).device_date).toBe(
+expect((repository.get(ventaIntent.id)!.payload as any).device_date).toBe(
                 (ventaIntent.payload as any).device_date
             );
         });
 
         it('la clave que viajó es la que el servidor usa para deduplicar', async () => {
-            // Se repite la operación contra el servidor con la MISMA clave pero
-            // con otro body. Si hubiera vuelto a ejecutar, la respuesta sería
-            // distinta (otra validación, u otra venta). Es la prueba de que el
-            // reintento no duplica: el servidor devuelve lo que ya tenía.
-            const res = await fetch(`${API_URL}/sales`, {
+
+const res = await fetch(`${API_URL}/sales`, {
                 method: 'POST',
                 headers: {
                     'content-type': 'application/json',
@@ -304,18 +255,11 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
 
             const body = (await res.json()) as any;
 
-            // El body de ESTE envío sí trae un detalle y un método de pago
-            // inexistente. Si el servidor hubiera vuelto a ejecutar, no podría
-            // seguir quejándose de `detalles`: que lo haga es la prueba de que
-            // replicó lo que ya tenía guardado.
-            expect(body.error?.code).toBe('VALIDATION_ERROR');
+expect(body.error?.code).toBe('VALIDATION_ERROR');
             expect(body.error?.details?.[0]?.path).toEqual(['detalles']);
             expect(body.message).toBe('Error de validación');
 
-            // Y el motivo registrado en la intención es exactamente el que el
-            // servidor acaba de replicar: la app y el servidor coinciden en qué
-            // pasó, sin haber ejecutado nada de nuevo.
-            expect(repository.get(ventaIntent.id)!.lastError).toBe(body.error.message);
+expect(repository.get(ventaIntent.id)!.lastError).toBe(body.error.message);
         });
 
         it('no re-ejecuta una operación que quedó sin resolver', async () => {
@@ -329,9 +273,7 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
                 body: JSON.stringify({ detalles: [], usuarios: [] }),
             });
 
-            // 409: puede haber aplicado, así que reintentar en automático es
-            // justo lo que duplicaría. Queda para revisión.
-            expect(res.status).toBe(409);
+expect(res.status).toBe(409);
             const body = (await res.json()) as { code?: string };
             expect(body.code).toBe('IDEMPOTENCY_FALLIDA');
         });
@@ -350,18 +292,12 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
                 }
             );
 
-            // La app retuvo el cobro por los consumos en revisión, así que
-            // este envío manual es el PRIMERO con esa clave: el servidor
-            // contesta 404 por la cuenta inexistente y registra la operación
-            // como fallida para idempotencia.
-            expect(res.status).toBe(404);
+expect(res.status).toBe(404);
             const body = (await res.json()) as { code?: string; message?: string };
             expect(body.code).toBe('NOT_FOUND');
             expect(body.message).toContain('no encontrado');
 
-            // Un reintento con la MISMA clave no vuelve a ejecutar el cobro:
-            // devuelve el 409 de revisión en vez de duplicar la operación.
-            const res2 = await fetch(
+const res2 = await fetch(
                 `${API_URL}/accounts/${CUENTA_INEXISTENTE}/charge-with-sale`,
                 {
                     method: 'POST',
@@ -383,16 +319,12 @@ describe.skipIf(!serverUp)('modo offline del cajero · contra el dashboard real'
             await outbox.flush();
 
             expect(repository.list()).toHaveLength(antes);
-            // Lo resuelto ya no está flushable; el único intento que queda
-            // en la cola es el cobro retenido por los consumos en revisión.
-            expect(repository.listFlushable(6)).toHaveLength(1);
+
+expect(repository.listFlushable(6)).toHaveLength(1);
         });
     });
 
-    // Las claves de esta corrida quedan registradas en `sync_operations` del
-    // dashboard; se identifican por el prefijo `probe-integracion-` y se borran
-    // con el comando que está en tests/integration/README.md.
-    it('identifica las sondas que hay que limpiar en el servidor', () => {
+it('identifica las sondas que hay que limpiar en el servidor', () => {
         const ids = repository.list().map(intent => intent.id);
 
         expect(ids.every(id => id.startsWith(RUN))).toBe(true);

@@ -21,6 +21,8 @@ cd lasmunecasderamon-app && pnpm test:integration
 
 - Si el dashboard no responde, la suite **se saltea sola** y lo avisa (no falla en rojo).
 - Otra URL: `DASHBOARD_URL=https://staging... pnpm test:integration`.
+- Nunca contra producción: si `DASHBOARD_URL` apunta al host de producción, el arnés
+  se niega a arrancar (en el servidor deja sondas de idempotencia).
 - Qué cubre: espejo de lectura (cuentas, ventas, estado de caja, detalle de cuenta)
   servido sin red; venta y consumos encolados con `device_date`; drenado al volver la
   red; y que el servidor **no re-ejecute** una operación ya vista (replay con
