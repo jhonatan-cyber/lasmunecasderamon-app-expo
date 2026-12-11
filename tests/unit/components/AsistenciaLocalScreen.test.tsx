@@ -1,11 +1,11 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import AsistenciaLocalScreen from '@/app/(app)/cajero/asistencia-local';
 
 const h = vi.hoisted(() => ({ apiClientSafe: vi.fn() }));
 
 vi.mock('@/api/client-safe', () => ({ apiClientSafe: h.apiClientSafe }));
+
 vi.mock('expo-router', async () => {
   const ReactModule = await import('react');
   return {
@@ -15,6 +15,7 @@ vi.mock('expo-router', async () => {
     useRouter: () => ({ back: vi.fn() }),
   };
 });
+
 vi.mock('react-native', async () => {
   const ReactModule = await import('react');
   return {
@@ -45,8 +46,13 @@ vi.mock('react-native', async () => {
         onChange: (event: { target: { value: string } }) => onChangeText?.(event.target.value),
       }),
     View: ({ children }: any) => ReactModule.createElement('div', null, children),
+    Pressable: ({ children, ...props }: any) =>
+      ReactModule.createElement('button', props, children),
+    ScrollView: ({ children }: any) => ReactModule.createElement('div', null, children),
   };
 });
+
+vi.mock('expo-image', () => ({ Image: () => null }));
 vi.mock('@expo/vector-icons/Ionicons', () => ({ default: () => null }));
 vi.mock('@/hooks/useAccentColor', () => ({
   useAccentColor: () => ({
@@ -58,6 +64,12 @@ vi.mock('@/hooks/useAccentColor', () => ({
     surfaceMuted: '#222222',
     textPrimary: '#FFFFFF',
     textSecondary: '#AAAAAA',
+    semanticColors: {
+      success: '#22C55E',
+      successSurface: '#052E16',
+      warning: '#F59E0B',
+      warningSurface: '#2A1F05',
+    },
   }),
 }));
 vi.mock('@/components/ui/PremiumHeader', () => ({
@@ -69,31 +81,42 @@ vi.mock('@/components/ui/PremiumHeader', () => ({
   ),
 }));
 vi.mock('@/components/ui/SkeletonLoader', () => ({ SkeletonLoader: () => null }));
-vi.mock('@/components/ui/ErrorState', () => ({ ErrorState: ({ title, message }: any) => <p>{title}: {message}</p> }));
+vi.mock('@/components/ui/ErrorState', () => ({
+  ErrorState: ({ title, message }: any) => <p>{title}: {message}</p>,
+}));
+vi.mock('@/components/ui/PremiumCalendar', () => ({
+  PremiumCalendar: () => <div data-testid="calendario" />,
+}));
+vi.mock('@/components/ui/Tabs', () => ({
+  Tabs: ({ tabs }: any) => (
+    <nav>
+      {tabs.map((tab: any) => (
+        <span key={tab.key}>{tab.label}</span>
+      ))}
+    </nav>
+  ),
+}));
+vi.mock('@/features/asistencia/components/AsistenciaDetailModal', () => ({
+  AsistenciaDetailModal: () => null,
+}));
+vi.mock('@/utils/toast-lazy', () => ({ showToast: vi.fn() }));
 
-const summary = {
+import AsistenciaLocalScreen from '@/app/(app)/cajero/asistencia-local';
+
+const marca = {
   id_usuario: 7,
   nombre_completo: 'Isabel Ríos',
   nick: 'isabel',
   rol: 'Garzón',
-  total_asistencias: 12,
-  sueldo_total: 180000,
-  aporte_total: 18000,
-  descuento_total: 5000,
-  total_final: 157000,
+  hora: '08:30:00',
+  estado: 1,
 };
 
 beforeEach(() => {
   h.apiClientSafe.mockReset();
   h.apiClientSafe.mockImplementation((endpoint: string) => {
-    if (endpoint === '/attendance') {
-      return Promise.resolve({ success: true, data: [summary] });
-    }
-    if (endpoint === '/attendance/stats') {
-      return Promise.resolve({
-        success: true,
-        data: [{ total: 15, presentes: 12, ausentes: 3, porcentajeAsistencia: 80 }],
-      });
+    if (endpoint.startsWith('/attendance/today') || endpoint.startsWith('/attendance')) {
+      return Promise.resolve({ success: true, data: [marca] });
     }
     return Promise.resolve({ success: true, data: [] });
   });
@@ -105,18 +128,20 @@ afterEach(() => {
 });
 
 describe('AsistenciaLocalScreen', () => {
-  it('carga el resumen del dashboard y lista los totales por persona', async () => {
+  it('lista las marcas de hoy con su persona y su estado', async () => {
     render(<AsistenciaLocalScreen />);
 
-    await waitFor(() => {
-      expect(h.apiClientSafe).toHaveBeenCalledWith('/attendance', expect.anything());
-      expect(h.apiClientSafe).toHaveBeenCalledWith('/attendance/stats', expect.anything());
-    });
+    await waitFor(() => expect(screen.getByText('Isabel Ríos')).toBeTruthy());
+    expect(screen.getByText('Asistencia en el local')).toBeTruthy();
+    expect(screen.getByText('@isabel · Garzón')).toBeTruthy();
+    expect(screen.getByText('Por pagar')).toBeTruthy();
+    expect(screen.getByText('08:30')).toBeTruthy();
+  });
 
-    expect(await screen.findByText('Isabel Ríos')).toBeTruthy();
-    expect(screen.getByText('12 días')).toBeTruthy();
-    expect(screen.getByText((_, element) => element?.textContent === 'Total $157.000')).toBeTruthy();
-    expect(screen.getByText('80% tasa de asistencia')).toBeTruthy();
-    expect(screen.getByText('20% tasa de inasistencia')).toBeTruthy();
+  it('ofrece las pestañas de hoy e historial', async () => {
+    render(<AsistenciaLocalScreen />);
+
+    await waitFor(() => expect(screen.getByText('Hoy')).toBeTruthy());
+    expect(screen.getByText('Historial')).toBeTruthy();
   });
 });

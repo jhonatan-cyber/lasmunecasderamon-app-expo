@@ -9,7 +9,9 @@ const h = vi.hoisted(() => ({
   eventListener: null as ((payload: any) => void) | null,
 }));
 
-vi.mock('@/api/client', () => ({ apiClientSafe: h.apiClientSafe }));
+// El componente pide las solicitudes al servicio, que usa apiClientSafe de
+// '@/api/client-safe'.
+vi.mock('@/api/client-safe', () => ({ apiClientSafe: h.apiClientSafe }));
 vi.mock('@/store/authStore', () => ({
   useAuthStore: (selector: (state: { user: typeof h.user }) => unknown) =>
     selector({ user: h.user }),
@@ -84,7 +86,7 @@ describe('StaffCallOverlay', () => {
     render(<StaffCallOverlay />);
     await esperarCargaInicial();
 
-    expect(h.apiClientSafe).toHaveBeenCalledWith('/notifications/pending');
+    expect(h.apiClientSafe).toHaveBeenCalledWith('/notifications/pending', expect.anything());
     expect(screen.getByText('SOLICITUD DE PERSONAL')).toBeTruthy();
   });
 });

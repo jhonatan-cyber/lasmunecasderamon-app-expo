@@ -31,9 +31,6 @@ export const CajeroActionGrid = ({
 const acciones: AccionCajero[] = esAdmin
     ? [
         { title: "RESUMEN", description: "Calendario de actividad", icon: "stats-chart" as const, color: accentColor, route: "/cajero/resumen" },
-        { title: "ASISTENCIAS", description: "Resumen de asistencia del personal", icon: "calendar" as const, color: accentUi, route: "/cajero/asistencia-local" },
-        { title: "VENTAS", description: "Listado de ventas", icon: "cart" as const, color: accentOnSurface, route: "/cajero/ventas" },
-        { title: "SERVICIOS", description: "Listado de servicios", icon: "bed" as const, color: accentColor, route: "/cajero/servicios" },
         { title: "COMPRAS", description: "Compras y proveedores", icon: "bag-handle" as const, color: accentOnSurface, route: "/cajero/compras" },
         { title: "PAGOS", description: "Pagos a trabajadores", icon: "wallet" as const, color: accentOnSurface, route: "/cajero/pagos" },
         { title: "ANTICIPOS", description: "Aprobar y rechazar", icon: "card" as const, color: accentColor, route: "/cajero/anticipos-admin" },
