@@ -1,6 +1,6 @@
 import { resolverVentaProducto } from "@/hooks/utils/saleChoice";
 import { getHostessLimit } from "@/hooks/utils/cuentaUtils";
-import { apiClientSafe } from "@/api/client";
+import { productsService } from "@/services";
 import {
   requiresShortMixer,
   bottleMixerUnits,
@@ -47,7 +47,7 @@ interface CartState {
   metodoPago: MetodoPagoPedido;
   baucherFoto: string | null;
   selectedClientId: string | null;
-  /** Precio máximo de acompañamiento incluido; 0 desactiva la regla. */
+
   topeAcompanamiento: number;
   setTopeAcompanamiento: (tope: number) => void;
   setMetodoPago: (metodo: MetodoPagoPedido) => void;
@@ -63,7 +63,7 @@ interface CartState {
     productId: string,
     mixer: NonNullable<Product["acompanamiento_corto"]>,
   ) => void;
-  /** Reemplaza la bebida elegida para cada unidad de corto. */
+
   updateItemShortMixers: (
     productId: string,
     mixers: (AcompanamientoCorto | undefined)[],
@@ -86,10 +86,6 @@ interface CartState {
 
 const hostessRequests = new Map<string, number>();
 
-/**
- * Bebida de cada unidad de corto. Los items antiguos guardaban una sola bebida
- * en `product.acompanamiento_corto`; se replica para no perder esa selección.
- */
 function shortMixersForItem(
   item: CartItem,
 ): (AcompanamientoCorto | undefined)[] {
@@ -157,10 +153,8 @@ export const useCartStore = create<CartState>((set, get) => ({
       if (updated[idx].quantity > 1) {
         const item = updated[idx];
         const nextQuantity = item.quantity - 1;
-        // Las anfitrionas y los acompañamientos se asignan por unidad (o por
-        // unidad de botella en los productos con máximo configurado). Al bajar
-        // la cantidad se recortan para que no queden asignaciones de más.
-        const hostessLimit =
+
+const hostessLimit =
           item.product.tipo_venta === "shot"
             ? nextQuantity
             : getHostessLimit(item.product, nextQuantity);
@@ -199,8 +193,8 @@ export const useCartStore = create<CartState>((set, get) => ({
       let price = base.precio,
         commission = base.comision;
       if (hostessIds.length > 0) {
-        const result = await apiClientSafe<any>(
-          `/products/${encodeURIComponent(product.producto_id || product.id)}/tiers?configurados=1`,
+        const result = await productsService.tiers<any>(
+          product.producto_id || product.id,
         );
         if (result.success) {
           const tier = (result.data || []).find(
@@ -211,7 +205,7 @@ export const useCartStore = create<CartState>((set, get) => ({
             commission = Number(tier.comision);
           }
         }
-        // Si la API falla, se usan los precios base (no se bloquea la selección).
+
       }
       product = { ...product, price, commission };
     }
@@ -423,9 +417,8 @@ export const useCartStore = create<CartState>((set, get) => ({
           mixer: AcompanamientoCorto | undefined,
           hostessIds: (string | number)[],
         ) => {
-          // El recargo se calcula por unidad: cada corto puede llevar una
-          // bebida distinta y solo las de cliente suman exceso sobre el tope.
-          const recargo = recargoAcompanamientoDeProducto(
+
+const recargo = recargoAcompanamientoDeProducto(
             { ...item.product, acompanamiento_corto: mixer },
             state.topeAcompanamiento,
           );

@@ -13,22 +13,17 @@ import { MIN_TOUCH_TARGET } from '@/constants/spacing';
 
 export { MIN_TOUCH_TARGET };
 
-/**
- * `hitSlop` por lado necesario para que un círculo visualmente menor alcance
- * 44pt efectivos. Un botón de 40 no puede crecer sin romper el layout, así que
- * se amplía el área táctil en vez del dibujo.
- */
 export function getIconButtonHitSlop(size: number): number {
     return size >= MIN_TOUCH_TARGET ? 0 : Math.ceil((MIN_TOUCH_TARGET - size) / 2);
 }
 
 export interface IconButtonProps {
     icon: keyof typeof Ionicons.glyphMap;
-    /** Acción concreta; un icono solo no alcanza para lectores de pantalla. */
+
     accessibilityLabel: string;
     onPress: () => void;
     color: string;
-    /** Diámetro visual. Por defecto 44. */
+
     size?: number;
     iconSize?: number;
     backgroundColor?: string;
@@ -36,18 +31,13 @@ export interface IconButtonProps {
     borderWidth?: number;
     disabled?: boolean;
     accessibilityHint?: string;
-    /** Ayuda breve visible con hover, foco o pulsación prolongada. */
+
     tooltip?: string;
-    /** Contenido superpuesto, por ejemplo un contador de notificaciones. */
+
     badge?: React.ReactNode;
     style?: StyleProp<ViewStyle>;
 }
 
-/**
- * Botón de icono con etiqueta obligatoria y área táctil de al menos 44pt.
- * Reemplaza los `Pressable` de 28-38 px que se repetían en headers, modales y
- * calendarios.
- */
 export function IconButton({
     icon,
     accessibilityLabel,
@@ -93,8 +83,7 @@ export function IconButton({
         if (tooltipTimeout.current) clearTimeout(tooltipTimeout.current);
     }, []);
 
-    // Glow neón en modo oscuro
-    const neonGlow = isDark && !disabled ? {
+const neonGlow = isDark && !disabled ? {
         shadowColor: accentColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.3,

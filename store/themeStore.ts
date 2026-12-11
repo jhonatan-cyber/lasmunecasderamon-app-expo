@@ -6,25 +6,16 @@ import { THEME_OPTIONS } from '@/constants/accents';
 import { DEFAULT_PROFILE_ACCENT } from '@/constants/colorTokens';
 import logger from '@/utils/logger';
 
-// La lista vive en `constants/accents.ts` para que la generación de paletas
-// pueda leerla sin ciclo de imports; se reexporta para los consumidores.
 export { THEME_OPTIONS } from '@/constants/accents';
 export type { ThemeOption } from '@/constants/accents';
 
 export const DEFAULT_ACCENT_COLOR = DEFAULT_PROFILE_ACCENT;
 
-/**
- * Colores de paletas anteriores (la saturada de 2025 y la original de
- * Tailwind). Se guardan en el dispositivo, así que al cambiar la paleta hay
- * que traducirlos: si no, el usuario se quedaría con un color viejo que ya no
- * existe en el selector.
- */
 const LEGACY_ACCENT_MAP: Record<string, string> = {
-    // Acentos fusionados: su paleta era indistinguible de la del destino
-    // (ΔE2000 < 9 en primario, secundario y fondo).
-    '#FFE600': '#FFC400',
+
+'#FFE600': '#FFC400',
     '#6E8CB8': '#DCE9F7',
-    // Paleta anterior (saturada, con degradado)
+
     '#FF2D55': '#FF1B3D',
     '#B44AFF': '#C13BFF',
     '#00BFFF': '#0095FF',
@@ -38,7 +29,7 @@ const LEGACY_ACCENT_MAP: Record<string, string> = {
     '#C0C0C0': '#DCE9F7',
     '#6C7A89': '#6E8CB8',
     '#1A1A2E': '#171717',
-    // Paleta original (Tailwind)
+
     '#E11D48': '#FF1B3D',
     '#BE123C': '#FF1B3D',
     '#9F1239': '#FF1B3D',
@@ -83,7 +74,6 @@ function hexToRgb(hex: string): [number, number, number] {    const normalized =
     ];
 }
 
-/** Acento de la paleta neón más cercano al color indicado. */
 function nearestAccent(color: string): string {
     const [r, g, b] = hexToRgb(color);
     let best = THEME_OPTIONS[0].color;
@@ -99,18 +89,12 @@ function nearestAccent(color: string): string {
     return best;
 }
 
-/** El mapa de colores viejos se consulta en minúsculas. */
 const LEGACY_ACCENT_LOOKUP: Record<string, string> = Object.entries(LEGACY_ACCENT_MAP)
     .reduce<Record<string, string>>((acc, [key, value]) => {
         acc[key.toLowerCase()] = value;
         return acc;
     }, {});
 
-/**
- * Traduce cualquier color guardado a la paleta neón vigente: los colores de
- * paletas viejas se mapean uno a uno y los desconocidos caen en el acento
- * más cercano.
- */
 export function normalizeAccentColor(color?: string | null): string {
     if (!color) return DEFAULT_ACCENT_COLOR;
     const key = color.trim().toLowerCase();

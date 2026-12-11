@@ -2,13 +2,6 @@ import * as Network from 'expo-network';
 
 import logger from '@/utils/logger';
 
-/**
- * Estado de conectividad del dispositivo.
- *
- * `unknown` es un estado real (arranque): hasta que `expo-network` responde no
- * sabemos si hay red, así que **nada debe asumir que sí**. Quien necesite
- * "intentar de todos modos" pregunta `isOffline()` (falso en `unknown`).
- */
 export type ConnectivityState = 'unknown' | 'online' | 'offline';
 
 export interface NetworkSnapshot {
@@ -16,13 +9,6 @@ export interface NetworkSnapshot {
     isInternetReachable?: boolean | null;
 }
 
-/**
- * Traduce el snapshot de `expo-network` al estado normalizado.
- *
- * `isInternetReachable === false` gana sobre `isConnected === true`: estar
- * asociado a un wifi sin salida (portal cautivo, router sin WAN) es estar
- * offline para efectos de la API.
- */
 export function classifyNetworkState(
     snapshot: NetworkSnapshot | null | undefined
 ): ConnectivityState {
@@ -35,11 +21,6 @@ export function classifyNetworkState(
 
 export type ConnectivityListener = (state: ConnectivityState) => void;
 
-/**
- * Fuente única de verdad de la conectividad. Antes había tres (este listener,
- * `context/NotificationContext` y el de `services/offlineSync`), cada una con
- * su propia idea de "estoy online".
- */
 export class ConnectivityMonitor {
     private state: ConnectivityState = 'unknown';
     private readonly listeners = new Set<ConnectivityListener>();
@@ -50,21 +31,15 @@ export class ConnectivityMonitor {
         return this.state;
     }
 
-    /** Solo `true` con confirmación: en `unknown` devuelve false. */
-    isOnline(): boolean {
+isOnline(): boolean {
         return this.state === 'online';
     }
 
-    /** Solo `true` con confirmación de que NO hay red. */
-    isOffline(): boolean {
+isOffline(): boolean {
         return this.state === 'offline';
     }
 
-    /**
-     * Ingesta de un snapshot de red. Es el único punto donde muta el estado
-     * (lo usan el listener nativo y los tests).
-     */
-    handleNetworkState(snapshot: NetworkSnapshot | null | undefined): ConnectivityState {
+handleNetworkState(snapshot: NetworkSnapshot | null | undefined): ConnectivityState {
         const next = classifyNetworkState(snapshot);
         if (next !== this.state) {
             this.state = next;
@@ -73,19 +48,14 @@ export class ConnectivityMonitor {
         return next;
     }
 
-    /**
-     * Suscribe un callback a los cambios de estado (no emite el estado actual:
-     * el consumidor arranca leyendo `getState()`).
-     */
-    subscribe(listener: ConnectivityListener): () => void {
+subscribe(listener: ConnectivityListener): () => void {
         this.listeners.add(listener);
         return () => {
             this.listeners.delete(listener);
         };
     }
 
-    /** Idempotente y nunca lanza: si `expo-network` falla queda en `unknown`. */
-    start(): Promise<ConnectivityState> {
+start(): Promise<ConnectivityState> {
         if (!this.startPromise) {
             this.startPromise = this.bootstrap();
         }

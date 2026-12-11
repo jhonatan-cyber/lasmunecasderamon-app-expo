@@ -21,7 +21,6 @@ const respuesta = (data: unknown, extra = {}) => ({
   ...extra,
 });
 
-/** Fila de `/services` (mapServiceFromDB del backend). */
 const FILA_SERVICES = {
   id: 12,
   codigo: 'SVC-012',
@@ -49,7 +48,6 @@ const FILA_SERVICES = {
   es_temporal: 0,
 };
 
-/** Fila cruda de `/services/user` (tabla `servicios`). */
 const FILA_USUARIO = {
   id_servicio: 33,
   codigo: 'SVC-033',
@@ -91,7 +89,7 @@ describe('mapServicio', () => {
         servicio_original_id: null,
       }),
     );
-    // El servidor ya calcula la comisión: se respeta tal cual.
+
     expect(servicio.comision_individual).toBe(15000);
     expect(servicio.total_comision).toBe(30000);
   });
@@ -102,8 +100,7 @@ describe('mapServicio', () => {
 
     const servicio = mapServicio(sinComision);
 
-    // Sin comisión de habitación se usa el precio de servicio por anfitriona.
-    expect(servicio.comision_individual).toBe(50000);
+expect(servicio.comision_individual).toBe(50000);
     expect(servicio.total_comision).toBe(100000);
   });
 

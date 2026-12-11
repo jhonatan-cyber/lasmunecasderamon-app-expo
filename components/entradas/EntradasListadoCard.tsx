@@ -12,32 +12,28 @@ export interface GrupoEntrada {
   cliente: string;
   cantidad: number;
   costoUnitario: number;
-  /** Cobrado en la puerta: suma de los montos de entrada. */
+
   total: number;
   metodo: string;
-  /** Consumido en la barra por encima del cover. */
+
   adicional: number;
-  /** Total del grupo: puerta + adicional de la barra. */
+
   totalGrupo: number;
-  /** Hora del primer registro del grupo (`HH:MM`). */
+
   hora: string;
   registradoPor: string;
   entregadas: number;
   anuladas: number;
-  /** Anuladas a mano: el dinero se devolvió en la puerta. */
+
   devueltas: number;
-  /** Monto devuelto de las anuladas a mano. */
+
   devueltoMonto: number;
-  /** Id de la fila con baucher, para abrir la foto del grupo. */
+
   baucherEntradaId: string | null;
-  /** Filas de la compra, para el detalle entrada por entrada. */
+
   registros: EntradaCliente[];
 }
 
-/**
- * Con adicional la entrada entera se registra como venta (entrada + adicional);
- * sin adicional, el cover solo queda entregado cuando se sirvio completa.
- */
 export function estadoDelGrupo(grupo: GrupoEntrada): { label: string; color: string } {
   if (grupo.anuladas === grupo.cantidad) {
     if (grupo.devueltas === grupo.cantidad) return { label: 'Devuelta', color: '#EF4444' };
@@ -50,11 +46,10 @@ export function estadoDelGrupo(grupo: GrupoEntrada): { label: string; color: str
   return { label: 'Parcial', color: '#8B5CF6' };
 }
 
-/** Estado de una persona del grupo, igual que el detalle del dashboard. */
 export function estadoDeRegistro(entrada: EntradaCliente): { label: string; color: string } {
   if (entrada.cover_estado === 'entregada') return { label: 'Entregada', color: '#10B981' };
   if (entrada.cover_estado === 'anulada') {
-    // A mano se devuelve el dinero; al cierre queda cobrada en la caja.
+
     if (entrada.anulacion_origen === 'manual') return { label: 'Devuelta', color: '#EF4444' };
     if (entrada.anulacion_origen === 'cierre')
       return { label: 'Anulada al cierre', color: '#EF4444' };
@@ -63,18 +58,15 @@ export function estadoDeRegistro(entrada: EntradaCliente): { label: string; colo
   return { label: 'Pendiente', color: '#F59E0B' };
 }
 
-/** `cover_entregada_at` llega como `AAAA-MM-DD HH:MM`; se muestra sólo la hora. */
 function horaDeEntrega(valor: string | null): string | null {
   if (!valor) return null;
   const [, hora] = valor.split(' ');
   return hora || null;
 }
 
-/** Texto de la bebida servida: el nombre formateado o los productos entregados. */
 const bebidaServida = (entrada: EntradaCliente): string | null =>
   entrada.bebida_cover || entrada.productos_cover || null;
 
-/** Una fila por compra: el grupo comparte nombre, costo unitario y caja. */
 export function agruparEntradas(entradas: EntradaCliente[]): GrupoEntrada[] {
   const mapa = new Map<string, GrupoEntrada>();
   for (const entrada of entradas) {
@@ -120,7 +112,7 @@ export function agruparEntradas(entradas: EntradaCliente[]): GrupoEntrada[] {
     }
   }
   const grupos = Array.from(mapa.values());
-  // El dinero devuelto salió del cajón: no suma al total del grupo.
+
   for (const grupo of grupos) grupo.totalGrupo = grupo.total - grupo.devueltoMonto + grupo.adicional;
   return grupos;
 }
@@ -130,7 +122,6 @@ interface FilaRegistroProps {
   indice: number;
 }
 
-/** Detalle de una persona del grupo: qué bebió, quién la atendió y su estado. */
 function FilaRegistro({ entrada, indice }: FilaRegistroProps) {
   const { textPrimary, textSecondary } = useAccentColor();
   const estado = estadoDeRegistro(entrada);
@@ -194,7 +185,7 @@ function FilaRegistro({ entrada, indice }: FilaRegistroProps) {
 
 interface Props {
   entradas: EntradaCliente[];
-  /** Mensaje cuando no hay compras que listar. */
+
   vacio: string;
   titulo?: string;
 }
@@ -205,7 +196,7 @@ export function EntradasListadoCard({ entradas, vacio, titulo = 'HOY' }: Props) 
   const [detalleAbierto, setDetalleAbierto] = useState<string | null>(null);
 
   const grupos = useMemo(() => agruparEntradas(entradas), [entradas]);
-  // Cobrado en la puerta: lo devuelto a mano ya salió del cajón.
+
   const total = useMemo(
     () =>
       entradas.reduce(

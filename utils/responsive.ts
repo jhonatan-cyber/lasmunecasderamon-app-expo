@@ -1,14 +1,4 @@
-/**
- * Punto único de verdad para el tamaño de ventana y los breakpoints.
- *
- * La app puede girar y en web/split-screen el tamaño cambia en caliente. Este
- * módulo concentra el cálculo para que el hook `useResponsiveMetrics`, los
- * tokens estáticos y los estilos de módulo usen exactamente la misma regla; no
- * debe quedar ningún `width >= 768` suelto en la app.
- *
- * La clasificación se hace por el **lado corto**: un móvil en horizontal no es
- * una tablet, y una tablet girada conserva su densidad.
- */
+
 
 import { Dimensions } from 'react-native';
 
@@ -23,12 +13,10 @@ export interface WindowMetrics {
     isPhone: boolean;
 }
 
-/** Regla única de tablet: el lado corto alcanza el mínimo. */
 export function isTabletSize(width: number, height: number): boolean {
     return Math.min(width, height) >= TABLET_MIN_WIDTH;
 }
 
-/** Tamaño actual de la ventana, no el del arranque. */
 export function getWindowMetrics(): WindowMetrics {
     const { width, height } = Dimensions.get('window');
     const tablet = isTabletSize(width, height);
@@ -92,9 +80,8 @@ export interface ResponsiveMetrics {
 export function computeResponsiveMetrics(width: number, height: number): ResponsiveMetrics {
     const shortSide = Math.min(width, height);
     const isTablet = isTabletSize(width, height);
-    // Sin límites, un móvil muy angosto encogía la interfaz y uno muy ancho la
-    // inflaba. El rango mantiene la escala predecible y estable al girar.
-    const factor = Math.min(1.15, Math.max(0.9, shortSide / BASE_WIDTH));
+
+const factor = Math.min(1.15, Math.max(0.9, shortSide / BASE_WIDTH));
     const scale = (value: number): number =>
         isTablet ? Math.round(value * 1.4) : Math.round(value * factor);
 

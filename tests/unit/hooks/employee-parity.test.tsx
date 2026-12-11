@@ -1,23 +1,66 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { apiClientSafe } from '@/api/client';
-import { useAsistencia } from '@/hooks/useAsistencia';
-import { useAnticipos } from '@/hooks/useAnticipos';
-import { useHorasExtras } from '@/hooks/useHorasExtras';
+import { useAsistencia } from '@/features/asistencia/hooks/useAsistencia';
+import { useAnticipos } from '@/features/anticipos/hooks/useAnticipos';
+import { useHorasExtras } from '@/features/horas-extras/hooks/useHorasExtras';
 import { useFinancialEvents } from '@/hooks/useFinancialEvents';
-import { usePropinasScreen } from '@/hooks/usePropinasScreen';
+import { usePropinasScreen } from '@/features/propinas/hooks/usePropinasScreen';
 import { normalizeEmployeeRecords } from '@/utils/employeeRecords';
 import { tipsService } from '@/services';
 const state = vi.hoisted(() => ({ role: 'cajero' }));
+const tipsUserDetailMock = vi.hoisted(() => vi.fn());
 vi.mock('@/store/authStore', () => ({
   useAuthStore: (selector: any) =>
     selector({ user: { id: 'u1', role: state.role } }),
 }));
-vi.mock('@/services', () => ({ tipsService: { userDetail: vi.fn() } }));
+
+vi.mock('@/services', () => ({
+  tipsService: {
+    userDetail: tipsUserDetailMock,
+    getById: (id: string | number) => apiClientSafe(`/tips/${id}`),
+  },
+  anticiposService: {
+    solicitudes: (signal?: AbortSignal) =>
+      apiClientSafe('/advances/requests', { signal }),
+    getUserAnticipos: (signal?: AbortSignal) =>
+      apiClientSafe('/advances/user', { signal }),
+    getMaximo: (signal?: AbortSignal) =>
+      apiClientSafe('/advances/max', { signal }),
+    createSolicitud: (data: Record<string, unknown>) =>
+      apiClientSafe('/advances/requests', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  },
+  attendanceService: {
+    mine: (signal?: AbortSignal) =>
+      apiClientSafe('/attendance/user?tipo=detalle', { signal }),
+    mineSummary: (signal?: AbortSignal) =>
+      apiClientSafe('/attendance/user', { signal }),
+  },
+  gratificacionesService: {
+    me: (signal?: AbortSignal) =>
+      apiClientSafe('/gratifications/me', { signal }),
+  },
+  overtimeService: {
+    user: (signal?: AbortSignal) => apiClientSafe('/overtime/user', { signal }),
+  },
+  commissionsService: {
+    userDetail: (signal?: AbortSignal) =>
+      apiClientSafe('/commissions/user?tipo=detalle', { signal }),
+  },
+  ventasService: {
+    getById: (id: string | number) => apiClientSafe(`/sales/${id}`),
+  },
+}));
 beforeEach(() => {
   state.role = 'cajero';
   vi.mocked(apiClientSafe).mockReset();
-  vi.mocked(tipsService.userDetail).mockReset();
+  tipsUserDetailMock.mockReset();
+  tipsUserDetailMock.mockImplementation((signal?: AbortSignal) =>
+    apiClientSafe('/tips/user?tipo=detalle', { signal }),
+  );
 });
 afterEach(cleanup);
 

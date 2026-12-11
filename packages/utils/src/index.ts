@@ -67,7 +67,7 @@ export const parseDateSafe = (dateStr: string | number | Date | null | undefined
 export const calculateRemainingTime = (
   timer: { startTime: Date | string; duration: number; isPaused: boolean; remainingTime: number },
   serverOffset: number = 0,
-  /** Instante de referencia (ms). Explícito para que quien anima la cuenta pueda pasarlo. */
+
   now: number = Date.now()
 ): number => {
   if (timer.isPaused) {

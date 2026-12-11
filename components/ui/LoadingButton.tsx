@@ -8,22 +8,18 @@ import { FontFamily } from '@/constants/fonts';
 import { accentTextColor } from '@/utils/color';
 
 interface LoadingButtonProps extends Omit<PressableProps, 'style' | 'onPress'> {
-    /** Texto del botón cuando no está cargando */
+
     label: string;
-    /** Acción al presionar */
+
     onPress: () => void;
-    /** Si está cargando, deshabilita el botón y muestra spinner */
+
     loading?: boolean;
-    /** Estilo personalizado del contenedor */
+
     style?: StyleProp<ViewStyle>;
-    /** Texto del spinner para accesibilidad */
+
     loadingLabel?: string;
 }
 
-/**
- * Botón que combina AnimatedButton con estado de carga y deshabilitación automática.
- * Muestra un ActivityIndicator dentro del botón mientras `loading` es true.
- */
 export function LoadingButton({
     label,
     onPress,
@@ -34,8 +30,7 @@ export function LoadingButton({
 }: LoadingButtonProps) {
     const { accentColor, isDark } = useAccentColor();
 
-    // Glow neón en modo oscuro cuando está cargando
-    const neonGlow = isDark && loading ? {
+const neonGlow = isDark && loading ? {
         shadowColor: accentColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.5,

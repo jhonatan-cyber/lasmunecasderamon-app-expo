@@ -75,15 +75,12 @@ export default function LoginForm({
         accentBg,
     } = useAccentColor();
 
-    // Usar isDark del tema para la lógica visual, pero mantener la prop para compatibilidad
-    const dark = isDark || themeIsDark;
+const dark = isDark || themeIsDark;
 
-    // Estado de foco para glow neón en inputs
-    const [usernameFocused, setUsernameFocused] = React.useState(false);
+const [usernameFocused, setUsernameFocused] = React.useState(false);
     const [passwordFocused, setPasswordFocused] = React.useState(false);
 
-    // Glow neón en inputs cuando están enfocados (modo oscuro)
-    const inputNeonGlow = dark ? {
+const inputNeonGlow = dark ? {
         shadowColor: accentColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.4,
@@ -93,8 +90,7 @@ export default function LoginForm({
         borderWidth: 2.5,
     } : {};
 
-    // Glow neón en botón de login (modo oscuro)
-    const loginButtonNeonGlow = dark ? {
+const loginButtonNeonGlow = dark ? {
         shadowColor: accentColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.5,
@@ -102,17 +98,13 @@ export default function LoginForm({
         elevation: 6,
     } : {};
 
-    // Validation: disable login button when fields are empty
-    const isFormValid = username.trim().length > 0 && password.length > 0;
+const isFormValid = username.trim().length > 0 && password.length > 0;
     const retryTime = `${String(Math.floor(retryAfterSeconds / 60)).padStart(2, '0')}:${String(retryAfterSeconds % 60).padStart(2, '0')}`;
 
-    // Error shake animation
-    // `useMemo` y no `useRef(...).current`: leer el ref durante el render lo
-    // prohíbe la regla react-hooks/refs (y el compilador de React).
-    const shakeValue = React.useMemo(() => new Animated.Value(0), []);
+const shakeValue = React.useMemo(() => new Animated.Value(0), []);
     const startShake = React.useCallback(() => {
         if (reducedMotion) {
-            // Sin animación shake cuando el usuario prefiere movimiento reducido.
+
             return;
         }
         shakeValue.setValue(0);
@@ -125,8 +117,7 @@ export default function LoginForm({
         ]).start();
     }, [shakeValue, reducedMotion]);
 
-    // Trigger shake when error appears
-    const prevErrorRef = React.useRef('');
+const prevErrorRef = React.useRef('');
     React.useEffect(() => {
         if (error && error !== prevErrorRef.current) {
             startShake();
@@ -138,7 +129,7 @@ export default function LoginForm({
 
     return (
         <View style={styles.formContainer}>
-            {/* Logo with accessibility label */}
+
             {!isLandscape && (
                 <View style={styles.logoContainer}>
                     <Image
@@ -150,8 +141,7 @@ export default function LoginForm({
                 </View>
             )}
 
-            {/* Error message with shake animation */}
-            {error ? (
+{error ? (
                 <Animated.View
                     style={[
                         styles.errorContainer,
@@ -172,8 +162,7 @@ export default function LoginForm({
                 </Text>
             )}
 
-            {/* Nick input with icon */}
-            <Text style={[styles.label, { color: textPrimary }]}>Nick</Text>
+<Text style={[styles.label, { color: textPrimary }]}>Nick</Text>
             <View style={[styles.inputWithIcon, { backgroundColor: themeCardBg, borderColor: usernameFocused && dark ? accentColor : themeBorderColor }, usernameFocused && dark && inputNeonGlow]}>
                 <Ionicons name="person-outline" size={20} color={textSecondary} style={styles.inputIcon} />
                 <TextInput
@@ -201,8 +190,7 @@ export default function LoginForm({
                 />
             </View>
 
-            {/* Password label row with forgot password link */}
-            <View style={styles.passwordLabelRow}>
+<View style={styles.passwordLabelRow}>
                 <Text style={[styles.label, { color: textPrimary }]}>Contraseña</Text>
                 <Pressable
                     onPress={onForgotPassword}
@@ -217,8 +205,7 @@ export default function LoginForm({
                 </Pressable>
             </View>
 
-            {/* Password input with icon */}
-            <View style={[styles.inputWithIcon, styles.passwordContainer, { backgroundColor: themeCardBg, borderColor: passwordFocused && dark ? accentColor : themeBorderColor }, passwordFocused && dark && inputNeonGlow]}>
+<View style={[styles.inputWithIcon, styles.passwordContainer, { backgroundColor: themeCardBg, borderColor: passwordFocused && dark ? accentColor : themeBorderColor }, passwordFocused && dark && inputNeonGlow]}>
                 <Ionicons name="lock-closed-outline" size={20} color={textSecondary} style={styles.inputIcon} />
                 <TextInput
                     style={[
@@ -260,8 +247,7 @@ export default function LoginForm({
                 </Pressable>
             </View>
 
-            {/* Remember me checkbox */}
-            <Pressable
+<Pressable
                 onPress={() => onRememberMeChange(!rememberMe)}
                 hitSlop={{ top: 8, bottom: 8, right: 8, left: 8 }}
                 accessibilityRole="checkbox"
@@ -275,8 +261,7 @@ export default function LoginForm({
                 <Text style={[styles.rememberMeText, { color: textSecondary }]}>Recordarme</Text>
             </Pressable>
 
-            {/* Login button with accent color - no transparency */}
-            <View style={[styles.loginButtonContainer, isDark && loginButtonNeonGlow]}>
+<View style={[styles.loginButtonContainer, isDark && loginButtonNeonGlow]}>
                 <Pressable
                     style={({ pressed }) => [
                         styles.loginButton,
@@ -303,15 +288,13 @@ export default function LoginForm({
                 </Pressable>
             </View>
 
-            {/* Visual separator */}
-            <View style={styles.separatorContainer}>
+<View style={styles.separatorContainer}>
                 <View style={[styles.separatorLine, { backgroundColor: themeBorderColor }]} />
                 <Text style={[styles.separatorText, { color: textSecondary }]}>o ingresa con</Text>
                 <View style={[styles.separatorLine, { backgroundColor: themeBorderColor }]} />
             </View>
 
-            {/* Alternative login methods with labels */}
-            <View style={styles.altMethodsRow}>
+<View style={styles.altMethodsRow}>
                 <View style={styles.altMethodItem}>
                     <Pressable
                         style={({ pressed }) => [
@@ -382,7 +365,7 @@ const styles = StyleSheet.create({
         marginBottom: 10,
         marginLeft: 4,
     },
-    // Input with icon wrapper
+
     inputWithIcon: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -424,7 +407,7 @@ const styles = StyleSheet.create({
         shadowRadius: 10,
         elevation: 2,
     },
-    // Password label row
+
     passwordLabelRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
@@ -448,7 +431,7 @@ const styles = StyleSheet.create({
         width: '100%',
         paddingRight: 56,
     },
-    // Error container
+
     errorContainer: {
         padding: 12,
         borderRadius: BorderRadius.md,
@@ -465,7 +448,7 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginBottom: 8,
     },
-    // Remember me
+
     rememberMeRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -485,7 +468,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontFamily: FontFamily.medium,
     },
-    // Login button
+
     loginButtonContainer: {
         marginTop: 24,
     },
@@ -505,7 +488,7 @@ const styles = StyleSheet.create({
         letterSpacing: 1.2,
         textTransform: 'uppercase',
     },
-    // Separator
+
     separatorContainer: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -521,7 +504,7 @@ const styles = StyleSheet.create({
         fontFamily: FontFamily.medium,
         marginHorizontal: 12,
     },
-    // Alternative methods
+
     altMethodsRow: {
         flexDirection: 'row',
         justifyContent: 'center',

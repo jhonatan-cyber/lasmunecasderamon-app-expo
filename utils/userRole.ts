@@ -38,12 +38,6 @@ export const isCajeroOrAdminRole = (user: UserLike) => isCajeroRole(user) || isA
 export const userRoleMatches = (user: UserLike, expectedRole: string) =>
   getUserRole(user).includes(expectedRole.trim().toLowerCase());
 
-/**
- * Etiqueta legible de un rol: sin espacios sobrantes, con mayúscula inicial y
- * con los acentos de los roles conocidos ("garzon" → "Garzón"). Un rol vacío
- * se muestra como "Sin rol", para que un registro sin rol no se pierda del
- * historial ni se mezcle con otro.
- */
 export function nombreRolLegible(rol?: string | null): string {
   const limpio = (rol ?? '').trim();
   if (!limpio) return 'Sin rol';
@@ -51,10 +45,6 @@ export function nombreRolLegible(rol?: string | null): string {
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
-/**
- * Devuelve la ruta de navegación principal según el rol del usuario.
- * Se usa para evitar redirecciones intermedias que causan recargas en nativo.
- */
 export type HomeRoute = '/(app)/garzon/(tabs)' | '/(app)/anfitriona/(tabs)' | '/(app)/barman/(tabs)' | '/(app)/cajero/(tabs)';
 
 export function getHomeRouteByRole(user: UserLike): HomeRoute | null {

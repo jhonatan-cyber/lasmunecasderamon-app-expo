@@ -1,12 +1,13 @@
 import { apiClientSafe } from '@/api/client-safe';
 
 export const eventsService = {
-  getUserEvents: (params?: string) =>
-    apiClientSafe(`/events/user${params ? `?${params}` : ''}`),
 
-  stats: () =>
-    apiClientSafe('/events/stats'),
+  getUserEvents: <T = unknown>(params?: string) =>
+    apiClientSafe<T>(`/events/user${params ? `?${params}` : ''}`),
 
-  detail: (id: string | number, type: string) =>
-    apiClientSafe(`/events/detail/${id}?type=${type}`),
+  stats: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/events/stats', { signal }),
+
+  detail: <T = unknown>(id: string | number, type: string) =>
+    apiClientSafe<T>(`/events/detail/${id}?type=${type}`),
 };

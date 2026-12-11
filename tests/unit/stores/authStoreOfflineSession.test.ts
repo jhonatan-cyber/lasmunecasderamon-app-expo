@@ -4,8 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore, type User } from '@/store/authStore';
 import { OFFLINE_SESSION_GRACE_MS, OFFLINE_SESSION_STORAGE_KEY } from '@/utils/offlineSession';
 
-// Siempre en el pasado respecto al reloj real: los casos que no inyectan
-// `now` usan `Date.now()`.
 const NOW = 1_700_000_000_000;
 
 const USER: User = {
@@ -146,10 +144,8 @@ describe('authStore · sesión offline', () => {
 
     describe('checkAuth', () => {
         it('NO debe crear el marcador sin contacto con el servidor (solo cargarlo)', async () => {
-            // Sin validación del backend, regalar 12h de gracia offline con un
-            // token quizás revocado es peor que arrancar sin ventana: esta se
-            // abre con el primer 2xx (setSessionConfirmedHandler) o el login.
-            const { TokenStorage } = await import('@/utils/tokenStorage');
+
+const { TokenStorage } = await import('@/utils/tokenStorage');
             vi.mocked(TokenStorage.getToken).mockResolvedValue('token-de-prueba');
             await AsyncStorage.setItem('user', JSON.stringify(USER));
 
@@ -157,7 +153,7 @@ describe('authStore · sesión offline', () => {
 
             expect(useAuthStore.getState().offlineSession).toBeNull();
             expect(await readStoredSession()).toBeNull();
-            // ...y por tanto no se puede operar offline hasta el primer 2xx.
+
             expect(useAuthStore.getState().canWorkOffline()).toBe(false);
         });
 

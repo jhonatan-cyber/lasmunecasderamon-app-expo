@@ -9,31 +9,16 @@ import {
 } from '@/services/mirror';
 import { getOutbox, getOutboxRepository, type OutboxRepository } from '@/services/outbox';
 
-/**
- * Lectura directa del SQLite del dispositivo para la pantalla de diagnóstico
- * (solo en desarrollo).
- *
- * Es **sólo lectura**: no escribe, no drena la cola y no toca el espejo. Su
- * utilidad es justamente mostrar las filas tal como quedaron guardadas, para
- * responder en el teléfono —sin depurador— preguntas como «¿esta venta está
- * realmente en el dispositivo?» o «¿por qué el espejo dice que tiene 6 horas?».
- *
- * Todo va envuelto: si SQLite no está disponible (build web sin almacén, base
- * corrupta) el reporte lo dice en `db.available`/`db.error` en vez de lanzar y
- * tumbar la pantalla que intenta diagnosticar.
- */
-
-/** Longitud máxima del fragmento de JSON que se muestra por fila. */
 export const PREVIEW_MAX_CHARS = 400;
 
 export interface DiagnosticsMirrorRow {
     key: string;
-    /** Hora en que el dato quedó guardado (ms desde el epoch). */
+
     syncedAt: number;
-    /** Cuánto tiene ese dato respecto de ahora. */
+
     ageMs: number;
     source: string | null;
-    /** Tamaño del payload serializado, en bytes. */
+
     bytes: number;
     preview: string;
 }
@@ -47,7 +32,7 @@ export interface DiagnosticsOutboxRow {
     createdAt: number;
     updatedAt: number;
     lastError: string | null;
-    /** Sello del momento de la operación, si la intención lo lleva. */
+
     deviceDate: string | null;
     payloadPreview: string;
 }
@@ -57,11 +42,11 @@ export interface OfflineDiagnostics {
     db: {
         name: string;
         available: boolean;
-        /** Error concreto cuando no se pudo leer (si lo hubo). */
+
         error: string | null;
-        /** Migración aplicada en el teléfono (leída de `mirror_meta`). */
+
         appliedSchemaVersion: number | null;
-        /** Migración que espera este build de la app. */
+
         expectedSchemaVersion: number;
         tables: string[];
     };
@@ -70,9 +55,9 @@ export interface OfflineDiagnostics {
         rows: DiagnosticsMirrorRow[];
     };
     outbox: {
-        /** Todas las filas, incluidas las ya aplicadas. */
+
         total: number;
-        /** Pendientes, en vuelo y fallidas: lo que muestra la pantalla de pendientes. */
+
         unresolved: number;
         rows: DiagnosticsOutboxRow[];
     };
@@ -85,7 +70,6 @@ export interface DiagnosticsDependencies {
     now?: number;
 }
 
-/** Fragmento legible de un JSON potencialmente enorme. */
 export function previewOf(value: unknown, maxChars = PREVIEW_MAX_CHARS): string {
     let text: string;
 
@@ -125,9 +109,7 @@ export function collectOfflineDiagnostics(
         return report;
     }
 
-    // El driver puede existir y aun así no tener la base abierta: cada lectura se
-    // protege por separado para que un fallo no vacíe el resto del reporte.
-    try {
+try {
         const tablas = driver.getAll<{ name: string }>(
             "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name ASC"
         );
@@ -164,9 +146,8 @@ export function collectOfflineDiagnostics(
     }
 
     try {
-        // `getOutbox()` asegura el esquema de la cola y crea su repositorio;
-        // acá sólo se lee.
-        let outbox = deps.outboxRepository ?? null;
+
+let outbox = deps.outboxRepository ?? null;
         if (!outbox) {
             getOutbox();
             outbox = getOutboxRepository();
@@ -196,7 +177,6 @@ export function collectOfflineDiagnostics(
     return report;
 }
 
-/** `device_date` del payload, si la intención lo lleva (el sello de la operación). */
 function deviceDateOf(payload: unknown): string | null {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
 

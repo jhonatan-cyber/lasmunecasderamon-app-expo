@@ -20,9 +20,9 @@ export interface SearchBarProps {
     onClear?: () => void;
     autoFocus?: boolean;
     style?: StyleProp<ViewStyle>;
-    /** Debounce in ms for onChangeText callbacks (default 300). Set 0 to disable. */
+
     debounceMs?: number;
-    /** Variante delgada (altura reducida) para pantallas con poco espacio vertical. */
+
     compact?: boolean;
     onSubmitEditing?: () => void;
     accessibilityLabel?: string;
@@ -51,11 +51,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     const [isFocused, setIsFocused] = useState(false);
     const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // Animación del ícono de búsqueda al enfocar
-    const iconScale = useSharedValue(1);
+const iconScale = useSharedValue(1);
     useEffect(() => {
         if (reducedMotion) {
-            // Sin animación de escala cuando el usuario prefiere movimiento reducido.
+
             iconScale.value = isFocused ? 1.15 : 1;
         } else {
             iconScale.value = withSpring(isFocused ? 1.15 : 1, { damping: 12, stiffness: 200 });
@@ -66,8 +65,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         transform: [{ scale: iconScale.value }],
     }));
 
-    // Glow neón en modo oscuro cuando está enfocado
-    const neonGlow = isDark && isFocused ? {
+const neonGlow = isDark && isFocused ? {
         shadowColor: accentColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.4,
@@ -76,15 +74,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         borderColor: accentColor,
     } : {};
 
-    // Ajuste durante el render (patrón recomendado por React) para reflejar
-    // cambios del valor externo sin un efecto con setState.
-    if (value !== prevValue) {
+if (value !== prevValue) {
         setPrevValue(value);
         setInternalText(value);
     }
 
-
-    const handleTextChange = useCallback((text: string) => {
+const handleTextChange = useCallback((text: string) => {
         setInternalText(text);
         if (debounceMs <= 0) {
             onChangeText?.(text);
@@ -96,8 +91,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         }, debounceMs);
     }, [onChangeText, debounceMs]);
 
-    // Cleanup timer on unmount
-    useEffect(() => {
+useEffect(() => {
         return () => {
             if (debounceTimer.current) clearTimeout(debounceTimer.current);
         };

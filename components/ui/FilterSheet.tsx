@@ -34,7 +34,6 @@ export interface FilterSheetProps {
   applyLabel?: string;
 }
 
-/** Panel de filtros compartido: grupos de chips + controles extra + pie de acciones. */
 export const FilterSheet: React.FC<FilterSheetProps> = ({
   visible,
   onClose,

@@ -43,13 +43,11 @@ export default function AppLayout() {
             user.role.toLowerCase().includes('anfitriona') ||
             user.role.toLowerCase().includes('barman'));
 
-    // El registro de asistencia solo aparece sobre el inicio del rol, no encima
-    // de una pantalla operativa abierta por deep link.
-    const rutas = segmentos as string[];
+const rutas = segmentos as string[];
     const enInicio = rutas.includes('(tabs)') && rutas[rutas.length - 1] === 'index';
 
     useEffect(() => {
-        // El tour de bienvenida tiene prioridad: no apilamos dos modales al entrar.
+
         if (!user || !isStaffMember || !enInicio || !user.hasCompletedOnboarding) return;
         let active = true;
 
@@ -100,9 +98,8 @@ export default function AppLayout() {
 
     return (
         <>
-            {/* En horizontal, el notch ocupa los laterales: contenemos el área
-                segura para que ninguna pantalla quede debajo. */}
-            <SafeAreaView
+
+<SafeAreaView
                 edges={['left', 'right']}
                 style={[styles.safeArea, { backgroundColor: bg }]}
             >
@@ -110,7 +107,7 @@ export default function AppLayout() {
                     screenOptions={{
                         headerShown: false,
                         animation: 'slide_from_right',
-                        // La app sigue la orientación del dispositivo (vertical u horizontal).
+
                         orientation: 'default',
                     }}
                 >

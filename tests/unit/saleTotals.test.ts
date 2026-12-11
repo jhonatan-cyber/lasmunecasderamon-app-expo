@@ -4,12 +4,6 @@ import {
   calcularTotalVenta
 } from '@lasmunecasderamon/sale-totals';
 
-/**
- * ⚠️ ESPEJO del test del dashboard (`lib/business/saleTotals.ts`):
- * `tests/unit/lib/business/saleTotals.test.ts`. Mantén los casos idénticos en
- * ambos repos para que el cálculo de propina/total no pueda divergir entre
- * flujos.
- */
 describe('saleTotals (función compartida con el dashboard)', () => {
   it('el total es subtotal + propina', () => {
     expect(calcularTotalVenta({ subtotal: 10000, propina: 0 })).toBe(10000);

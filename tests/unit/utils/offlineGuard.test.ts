@@ -9,7 +9,7 @@ vi.mock('@/utils/toast-lazy', () => ({ showToast }));
 describe('blockOffline', () => {
     beforeEach(() => {
         showToast.mockReset();
-        // Arranca sin estado de red confirmado, como al abrir la app.
+
         connectivity.handleNetworkState({});
     });
 
@@ -56,7 +56,7 @@ describe('blockOffline', () => {
     });
 
     it('sin estado de red confirmado deja pasar: solo el offline corta', () => {
-        // `unknown`: todavía no contestó expo-network.
+
         expect(blockOffline('cuenta')).toBe(true);
         expect(showToast).not.toHaveBeenCalled();
 

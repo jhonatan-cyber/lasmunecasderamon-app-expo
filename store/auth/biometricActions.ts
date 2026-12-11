@@ -17,7 +17,6 @@ type BiometricActions = Pick<
     | 'removeCredentials'
 >;
 
-/** Biometric availability, secure credentials and 2FA capability actions. */
 export function createBiometricActions(set: AuthStateUpdater): BiometricActions {
     const unsupportedTwoFactorError = new Error(
         'La configuración de 2FA aún no está disponible en el backend.',

@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import EventSource from "react-native-sse";
 import { useQueryClient } from "@tanstack/react-query";
 import { NotificationBanner } from '@/components/ui/NotificationBanner';
-import { API_URL } from "@/api/client";
+import { API_URL } from "@/api/base-url";
 import {
   actualizarMostrarServicios,
   CONFIGURACIONES_QUERY_KEY,
@@ -284,9 +284,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
     const subscription = AppState.addEventListener('change', (state) => {
       if (!isMountedRef.current) return;
 
-      // Con la app oculta nadie ve el banner y el servidor ya manda push:
-      // mantener el socket (y sus reintentos) solo gastaría batería.
-      if (state === 'background') {
+if (state === 'background') {
         if (retryTimeoutRef.current) {
           clearTimeout(retryTimeoutRef.current);
           retryTimeoutRef.current = null;

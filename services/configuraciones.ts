@@ -3,6 +3,15 @@ import { configurationsSchema } from "@lasmunecasderamon/validations";
 
 export const CONFIGURACIONES_QUERY_KEY = ["configurations"] as const;
 
+export const obtenerConfiguracionesRaw = <T = unknown>(signal?: AbortSignal) =>
+  apiClientSafe<T>("/configurations", { signal });
+
+export const guardarConfiguraciones = (configs: unknown[]) =>
+  apiClientSafe("/configurations", {
+    method: "PUT",
+    body: JSON.stringify({ configs }),
+  });
+
 export type Configuraciones = ReturnType<typeof configurationsSchema.parse>;
 
 export async function obtenerConfiguraciones(): Promise<Configuraciones> {

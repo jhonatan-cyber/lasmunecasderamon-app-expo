@@ -1,9 +1,6 @@
 const { spawn } = require('node:child_process');
 const { resolve, dirname } = require('node:path');
 
-// En desarrollo el host real lo resuelve la app desde Metro (`api/base-url.ts`):
-// `localhost` sólo aporta el puerto. Así, cuando la PC cambia de IP o de WiFi,
-// no hay que editar `.env` ni `eas.json`.
 const apiUrl = 'http://localhost:3000';
 console.log(`[dev] Dashboard: ${apiUrl} (host automático desde Metro)`);
 

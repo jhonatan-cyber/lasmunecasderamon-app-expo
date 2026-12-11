@@ -6,11 +6,10 @@ function run(action: () => Promise<void>) {
     if (Platform.OS === 'web') return;
     void action().catch(() => {});
   } catch {
-    // Algunos dispositivos no exponen motor háptico.
+
   }
 }
 
-/** Feedback táctil unificado: no hace nada en web y nunca rompe la UI. */
 export const haptic = {
   tap: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
   confirm: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),

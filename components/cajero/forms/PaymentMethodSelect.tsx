@@ -19,7 +19,6 @@ import {
 
 export type { PaymentMethod };
 
-/** Mapas canónicos en `ui/StatusBadge`; se re-exportan para no romper imports. */
 export {
     PAYMENT_METHOD_LABELS,
     paymentIconFor,
@@ -30,22 +29,18 @@ interface PaymentMethodSelectProps {
     onSelect: (method: PaymentMethod) => void;
     showPrepago?: boolean;
     showMixto?: boolean;
-    /** Lista explícita de métodos. Tiene prioridad sobre `showPrepago`/`showMixto`. */
+
     methods?: PaymentMethod[];
     showLabel?: boolean;
-    /** Texto de la etiqueta. Por defecto "MÉTODO DE PAGO". */
+
     label?: string;
-    /**
-     * `grid`: dos columnas para formularios (por defecto).
-     * `compact`: una fila de chips para barras, modales y carritos.
-     * En ambos casos se usan los mismos colores, bordes y radio: cambia el tamaño, no el diseño.
-     */
-    variant?: 'grid' | 'compact';
+
+variant?: 'grid' | 'compact';
     disabled?: boolean;
     disabledMethods?: PaymentMethod[];
-    /** Permite adaptar el texto visible (p. ej. a MAYÚSCULAS) sin cambiar el valor. */
+
     formatLabel?: (method: PaymentMethod, label: string) => string;
-    /** Permite adaptar la etiqueta accesible (p. ej. "Pago efectivo"). */
+
     getAccessibilityLabel?: (method: PaymentMethod, label: string) => string;
 }
 

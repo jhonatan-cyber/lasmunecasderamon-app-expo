@@ -110,7 +110,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ role, visible, o
         useAuthStore.setState((state) => {
             if (state.user) {
                 const updatedUser = { ...state.user, hasCompletedOnboarding: true };
-                // Persist to AsyncStorage so it survives app restarts
+
                 AsyncStorage.setItem('user', JSON.stringify(updatedUser)).catch(() => {});
                 return { user: updatedUser };
             }

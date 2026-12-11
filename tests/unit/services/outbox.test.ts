@@ -35,9 +35,8 @@ describe('isRetryableError', () => {
     });
 
     it('no debe reintentar nada que el servidor haya contestado, ni un 5xx', () => {
-        // El dashboard ya guardó el intento con su clave: reintentar sola no
-        // ejecutaría nada (contesta 409) y taparía el motivo real.
-        const error500 = attachHttpDetails(new Error('Error interno del servidor'), {
+
+const error500 = attachHttpDetails(new Error('Error interno del servidor'), {
             status: 500,
             body: null,
         });
@@ -245,9 +244,6 @@ describe('outbox · repositorio', () => {
     });
 });
 
-/**
- * Driver que no guarda nada: simula un entorno sin SQLite disponible.
- */
 const SIN_ALMACEN = {
     exec: () => {},
     run: () => {},
@@ -303,9 +299,8 @@ describe('outbox · dispositivo sin almacén local', () => {
     });
 
     it('debe intentar el envío directo cuando la conectividad no está confirmada', async () => {
-        // Arranque (`unknown`): no se sabe si hay red, así que se intenta. Solo
-        // el offline confirmado justifica descartar la operación.
-        const outbox = createOutboxService(createOutboxRepository(SIN_ALMACEN, { now: () => NOW }), {
+
+const outbox = createOutboxService(createOutboxRepository(SIN_ALMACEN, { now: () => NOW }), {
             isOffline: () => false,
             senders: senders as never,
         });
@@ -364,7 +359,7 @@ describe('outbox · servicio', () => {
         expect(senders['order.create']).toHaveBeenCalledTimes(2);
         expect(outbox.listUnresolved()).toEqual([]);
         expect(outbox.pendingCount()).toBe(0);
-        // El servidor confirmó: ya no queda nada por sincronizar en SQLite.
+
         expect(repository.list()).toEqual([]);
     });
 
@@ -380,9 +375,8 @@ describe('outbox · servicio', () => {
         expect(senders['order.create']).toHaveBeenCalledWith(
             expect.objectContaining({
                 id: 'id-1',
-                // El payload se sella con la hora del dispositivo al encolar (ver
-                // `stampDeviceDate`): el resto de los campos va intacto.
-                payload: expect.objectContaining(PEDIDO),
+
+payload: expect.objectContaining(PEDIDO),
                 label: 'Pedido ABC12345',
             })
         );
@@ -411,7 +405,7 @@ describe('outbox · servicio', () => {
         const summary = await outbox.flush();
 
         expect(summary).toEqual({ skipped: false, sent: 1, pending: 0, failed: 0 });
-        // Confirmada: la fila se borra en el mismo flush.
+
         expect(repository.get('id-1')).toBeNull();
     });
 
@@ -424,9 +418,7 @@ describe('outbox · servicio', () => {
             label: 'Pedido ABC12345',
         });
 
-        // El envío directo necesita el desenlace en memoria: al borrarse la fila
-        // releerla devolvería el estado previo al envío.
-        expect(intent.status).toBe('aplicada');
+expect(intent.status).toBe('aplicada');
         expect(intent.response).toEqual({ success: true });
         expect(repository.get(intent.id)).toBeNull();
         expect(outbox.pendingCount()).toBe(0);
@@ -476,8 +468,7 @@ describe('outbox · servicio', () => {
         await outbox.enqueueAndSend({ type: 'order.create', payload: PEDIDO });
         const resultado = await outbox.retry('id-1');
 
-        // La pantalla necesita el desenlace para poder informar el fallo real.
-        expect(resultado?.status).toBe('fallida');
+expect(resultado?.status).toBe('fallida');
         expect(resultado?.lastError).toBe('Permisos insuficientes');
     });
 
@@ -563,8 +554,7 @@ describe('outbox · cuarentena de operaciones sin dueño', () => {
         driver.close();
     });
 
-    /** Cola guardada antes de que el dispositivo supiera qué sesión estaba activa. */
-    const encolarSinDueno = () => {
+const encolarSinDueno = () => {
         const repo = createOutboxRepository(driver, { now: () => NOW, createId: () => 'huerfana' });
         repo.enqueue({ type: 'order.create', payload: PEDIDO });
     };
@@ -580,8 +570,7 @@ describe('outbox · cuarentena de operaciones sin dueño', () => {
             senders: { 'order.create': send } as never,
         });
 
-        // El filtro por dueño la deja fuera de la cola de la sesión activa.
-        expect(conSesion.countUnowned()).toBe(1);
+expect(conSesion.countUnowned()).toBe(1);
         expect(conSesion.list()).toEqual([]);
 
         const propia = outbox.enqueue({ type: 'order.create', payload: PEDIDO });

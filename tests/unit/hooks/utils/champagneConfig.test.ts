@@ -3,13 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bloqueaChampanaSinConfigurar } from "@/hooks/utils/champagneConfig";
 import { MENSAJE_CHAMPAGNE_SIN_CONFIGURAR } from "@/hooks/utils/cuentaUtils";
 
-/**
- * La app móvil deja agregar consumos a una cuenta desde dos modales. Una
- * champaña sin tabla de precios por anfitrionas (ni máximo explícito) no tiene
- * cómo cobrarse: el guard la rechaza antes de sumarla al carro, con el mismo
- * mensaje que el servidor.
- */
-
 const apiClientSafe = vi.hoisted(() => vi.fn());
 
 vi.mock("@/api/client-safe", () => ({ apiClientSafe }));
@@ -40,6 +33,7 @@ describe("bloqueaChampanaSinConfigurar", () => {
     ).resolves.toBe(true);
     expect(apiClientSafe).toHaveBeenCalledWith(
       "/products/prod-champ/tiers?configurados=1",
+      { signal: undefined },
     );
   });
 

@@ -151,9 +151,8 @@ describe('DashboardActionCard — módulo bloqueado', () => {
 
     expect(screen.getByText('SERVICIOS')).toBeDefined();
     expect(screen.getByText('Gestión de privados')).toBeDefined();
-    // Bloqueado el módulo no se puede abrir: el contador se oculta y solo
-    // queda el candado.
-    expect(screen.queryByText('3')).toBeNull();
+
+expect(screen.queryByText('3')).toBeNull();
   });
 
   it('sin contador, el candado va solo', () => {

@@ -3,14 +3,10 @@ import { StyleSheet, View } from 'react-native';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { BorderRadius } from '@/constants/spacing';
 
-/**
- * Skeleton loader para modales de detalle de cuenta.
- * Refleja la estructura real: header, info cards, lista de detalles, y botón cerrar.
- */
 export const CuentaDetailSkeleton: React.FC = () => {
     return (
         <View style={styles.container}>
-            {/* Header */}
+
             <View style={styles.header}>
                 <Skeleton style={styles.headerIcon} />
                 <View style={styles.headerTexts}>
@@ -20,24 +16,21 @@ export const CuentaDetailSkeleton: React.FC = () => {
                 <Skeleton style={styles.closeBtn} />
             </View>
 
-            {/* Info cards */}
-            <View style={styles.infoGrid}>
+<View style={styles.infoGrid}>
                 <Skeleton style={[styles.infoCard, { borderRadius: BorderRadius.card }]} />
                 <Skeleton style={[styles.infoCard, { borderRadius: BorderRadius.card }]} />
                 <Skeleton style={[styles.infoCard, { borderRadius: BorderRadius.card }]} />
                 <Skeleton style={[styles.infoCard, { borderRadius: BorderRadius.card }]} />
             </View>
 
-            {/* Details list */}
-            <View style={styles.detailsList}>
+<View style={styles.detailsList}>
                 <Skeleton width={140} height={14} style={styles.sectionLabel} />
                 <Skeleton style={[styles.detailItem, { borderRadius: BorderRadius.card }]} />
                 <Skeleton style={[styles.detailItem, { borderRadius: BorderRadius.card }]} />
                 <Skeleton style={[styles.detailItem, { borderRadius: BorderRadius.card }]} />
             </View>
 
-            {/* Close button */}
-            <Skeleton style={[styles.closeBtnFull, { borderRadius: BorderRadius.full }]} />
+<Skeleton style={[styles.closeBtnFull, { borderRadius: BorderRadius.full }]} />
         </View>
     );
 };

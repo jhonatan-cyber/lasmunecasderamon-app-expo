@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BASE_URL } from "@/api/client";
+import { BASE_URL } from "@/api/base-url";
 import { useAccentColor } from "@/hooks/useAccentColor";
 import { useResponsiveMetrics } from "@/hooks/useResponsiveMetrics";
 import { useAuthStore } from "@/store/authStore";

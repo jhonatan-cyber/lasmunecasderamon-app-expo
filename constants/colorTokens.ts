@@ -1,6 +1,5 @@
 export const DEFAULT_PROFILE_ACCENT = '#FF1B3D';
 
-/** Base semántica del tema; los neutrales son comunes a todos los acentos. */
 export const ThemeTokens = {
   light: {
     primary: '#D50032',

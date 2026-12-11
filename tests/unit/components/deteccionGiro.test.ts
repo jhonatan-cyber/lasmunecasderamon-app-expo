@@ -7,9 +7,6 @@ import {
     progresoGiro,
 } from '@/components/shared/biometric/deteccionGiro';
 
-// La detección se mide con `headEulerAngleY` de ML Kit. El signo no se exige
-// porque el espejado de la cámara frontal cambia entre equipos; lo que importa
-// es que la cara esté de frente o girada de verdad.
 describe('giroSuficiente', () => {
     it('acepta mirar de frente dentro del margen', () => {
         expect(giroSuficiente('front', 0)).toBe(true);

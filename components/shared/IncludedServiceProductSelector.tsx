@@ -10,7 +10,7 @@ import {
 import { AppModal as Modal } from '@/components/ui/AppModal';
 import { BorderRadius } from '@/constants/spacing';
 import { FontFamily } from '@/constants/fonts';
-import { apiClientSafe } from "@/api/client";
+import { barService } from "@/services";
 import { useAccentColor } from "@/hooks/useAccentColor";
 import { OrderProductPhoto } from "./OrderProductPhoto";
 export function IncludedServiceProductSelector({
@@ -30,7 +30,7 @@ export function IncludedServiceProductSelector({
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    apiClientSafe("/bar")
+    barService.stock()
       .then((res: any) => {
         if (!res.success || !Array.isArray(res.data)) throw new Error();
         if (alive)

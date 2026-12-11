@@ -1,11 +1,5 @@
-/**
- * @deprecated Cola offline legacy. No encolar nada nuevo aquí: usar
- * `services/outbox` (SQLite, idempotente, con estados visibles).
- *
- * Se conserva el drenado para no varar colas ya guardadas en dispositivos
- * (`offline_request_queue`). Cada envío usa el id persistido como
- * `x-idempotency-key` para mantener la idempotencia entre reintentos.
- */
+
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { connectivity } from '@/services/connectivity';
@@ -13,7 +7,6 @@ import { createQueueId } from '@/utils/ids';
 import logger from '@/utils/logger';
 
 export { createQueueId };
-
 
 interface QueuedRequest {
     id: string;
@@ -28,27 +21,25 @@ const QUEUE_KEY = 'offline_request_queue';
 const FAILED_QUEUE_KEY = 'offline_request_failed_queue';
 const SYNC_STATUS_KEY = 'offline_sync_status';
 const MAX_RETRIES = 3;
-/** Tope de fallidos conservados para conciliar (el resto se descarta con log). */
+
 const MAX_FAILED_KEPT = 50;
 
 class OfflineSyncManager {
     private syncInProgress: boolean = false;
     private listeners: Set<() => void> = new Set();
-    /** Mutex en memoria: serializa las escrituras read-modify-write. */
+
     private writeChain: Promise<void> = Promise.resolve();
 
     private async withWriteLock<T>(fn: () => Promise<T>): Promise<T> {
         const run = this.writeChain.then(fn);
-        // La cadena nunca se rompe por un fallo: el siguiente igual entra.
+
         this.writeChain = run.then(() => {}, () => {});
         return run;
     }
 
     constructor() {
-        // Drena al volver la red. La conectividad es la unificada
-        // (services/connectivity), no un listener propio: antes había dos
-        // estados de red que podían contradecirse.
-        connectivity.subscribe(state => {
+
+connectivity.subscribe(state => {
             if (state === 'online') this.triggerSync();
             this.notifyListeners();
         });
@@ -68,8 +59,7 @@ class OfflineSyncManager {
         return connectivity.isOnline();
     }
 
-    /** @deprecated Usar `outbox.enqueue`. Solo se mantiene por compatibilidad. */
-    async queueRequest(endpoint: string, method: string, body: Record<string, unknown>): Promise<void> {
+async queueRequest(endpoint: string, method: string, body: Record<string, unknown>): Promise<void> {
         logger.warn('offlineSync.queueRequest está deprecado: migrar a outbox.enqueue', { endpoint });
         await this.withWriteLock(async () => {
             const queue = await this.getQueue();
@@ -104,8 +94,7 @@ class OfflineSyncManager {
         return queue.length;
     }
 
-    /** Fallidos que agotaron reintentos (para conciliar, no se reintentan solos). */
-    async getFailed(): Promise<QueuedRequest[]> {
+async getFailed(): Promise<QueuedRequest[]> {
         try {
             const data = await AsyncStorage.getItem(FAILED_QUEUE_KEY);
             return data ? JSON.parse(data) : [];
@@ -125,12 +114,12 @@ class OfflineSyncManager {
 
     async triggerSync(): Promise<void> {
         if (!connectivity.isOnline() || this.syncInProgress) return;
-        
+
         this.syncInProgress = true;
-        
+
         try {
             const queue = await this.getQueue();
-            
+
             if (queue.length === 0) {
                 await this.setSyncStatus({ lastSync: Date.now(), success: true, pendingCount: 0 });
                 return;
@@ -143,7 +132,7 @@ class OfflineSyncManager {
 
             for (const req of queue) {
                 try {
-                    // Reutiliza el id persistido también entre distintos intentos.
+
                     await apiClientSafe(req.endpoint, {
                         method: req.method,
                         body: JSON.stringify(req.body),
@@ -156,9 +145,8 @@ class OfflineSyncManager {
                         req.retries++;
                         failedRequests.push(req);
                     } else {
-                        // Antes se descartaba en silencio: ahora queda en la
-                        // lista de fallidos para conciliar.
-                        logger.warn('offlineSync: petición agotó reintentos, pasa a fallidos', {
+
+logger.warn('offlineSync: petición agotó reintentos, pasa a fallidos', {
                             endpoint: req.endpoint,
                             id: req.id,
                             error: err instanceof Error ? err.message : String(err),
@@ -176,7 +164,7 @@ class OfflineSyncManager {
                     await AsyncStorage.setItem(FAILED_QUEUE_KEY, JSON.stringify(merged));
                 }
             });
-            
+
             await this.setSyncStatus({
                 lastSync: Date.now(),
                 success: failedRequests.length === 0,
@@ -199,7 +187,7 @@ class OfflineSyncManager {
     async getSyncStatus(): Promise<{ lastSync: number; pendingCount: number } | null> {
         const data = await AsyncStorage.getItem(SYNC_STATUS_KEY);
         if (!data) return null;
-        
+
         const status = JSON.parse(data);
         return {
             lastSync: status.lastSync,
@@ -220,6 +208,5 @@ export const triggerSync = () => offlineSync.triggerSync();
 
 export const isOnline = () => offlineSync.isConnected();
 
-/** @deprecated Solo lectura de fallidos legacy para conciliar. */
 export const getFailedRequests = () => offlineSync.getFailed();
 

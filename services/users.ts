@@ -11,22 +11,32 @@ export interface AttendanceChallenge {
 }
 
 export const usersService = {
-  list: (params?: string, signal?: AbortSignal) =>
-    apiClientSafe(`/users${params ? `?${params}` : ''}`, { signal }),
+  list: <T = unknown>(params?: string, signal?: AbortSignal) =>
+    apiClientSafe<T>(`/users${params ? `?${params}` : ''}`, { signal }),
 
-  status: (signal?: AbortSignal) =>
-    apiClientSafe('/users/status', { signal }),
+  status: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/users/status', { signal }),
 
-  meStats: (signal?: AbortSignal) =>
-    apiClientSafe('/users/me/stats', { signal }),
+  meStats: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/users/me/stats', { signal }),
 
-  getProfile: (signal?: AbortSignal) =>
-    apiClientSafe('/users/profile', { signal }),
+  getProfile: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/users/profile', { signal }),
 
   updateProfile: (id: string | number, data: Record<string, unknown>) =>
     apiClientSafe('/users', {
       method: 'PUT',
       body: JSON.stringify({ id, ...data }),
+    }),
+
+update: <T = unknown>(payload: Record<string, unknown> | FormData) =>
+    apiClientSafe<T>('/users', {
+      method: 'PUT',
+
+      body:
+        typeof FormData !== 'undefined' && payload instanceof FormData
+          ? payload
+          : JSON.stringify(payload),
     }),
 
   getById: (id: string | number, signal?: AbortSignal) =>
@@ -36,5 +46,37 @@ export const usersService = {
     apiClientSafe('/attendance/qr', {
       method: 'POST',
       body: JSON.stringify(data),
+    }),
+
+markBiometric: (userId: string | number, timeout: number) =>
+    apiClientSafe(`/users/${userId}/biometric`, {
+      method: 'PUT',
+      body: JSON.stringify({ facial: 1 }),
+      timeout,
+    }),
+
+assignBiometricCode: (userId: string | number, timeout: number) =>
+    apiClientSafe(`/users/${userId}/biometric`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+      timeout,
+    }),
+
+  saveBiometricCaptures: (
+    userId: string | number,
+    fotos: unknown[],
+    timeout: number,
+  ) =>
+    apiClientSafe(`/users/${userId}/biometric/captures`, {
+      method: 'POST',
+      body: JSON.stringify({ fotos }),
+      timeout,
+    }),
+
+  verifyBiometric: (userId: string | number, foto: string | undefined, timeout: number) =>
+    apiClientSafe(`/users/${userId}/biometric/verify`, {
+      method: 'POST',
+      body: JSON.stringify({ foto }),
+      timeout,
     }),
 };

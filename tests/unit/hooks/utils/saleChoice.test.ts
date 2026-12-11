@@ -97,7 +97,7 @@ describe("resolverVentaProducto", () => {
     ]);
     expect(venta.tieneShot).toBe(true);
     expect(venta.tieneShotAnfitriona).toBe(true);
-    // Por defecto se vende botella, como siempre.
+
     expect(venta.tipoVenta).toBe("botella");
     expect(venta.precio).toBe(180000);
   });
@@ -185,7 +185,7 @@ describe("resolverVentaProducto", () => {
     expect(
       resolverVentaProducto(conCortoYAnfitriona, "botella").maxCantidad,
     ).toBe(6);
-    // Catálogo legacy sin stock: sin tope (0), como en el dashboard.
+
     expect(
       resolverVentaProducto({ ...soloBotella, stock_bar: 0 }).maxCantidad,
     ).toBe(0);

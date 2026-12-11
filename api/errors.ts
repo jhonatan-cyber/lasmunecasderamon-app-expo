@@ -48,21 +48,14 @@ export class ForbiddenError extends Error {
   }
 }
 
-/** Lo que el servidor contestó cuando rechazó la petición. */
 export interface HttpErrorDetails {
   status: number;
-  /** Cuerpo crudo de la respuesta: ahí está el motivo concreto del rechazo. */
+
   body: unknown;
-  /** Encabezado estándar que indica cuándo se puede volver a intentar. */
+
   retryAfter?: string | null;
 }
 
-/**
- * El error viaja con el status y el cuerpo como propiedad **no enumerable y con
- * símbolo**: siguen accesibles para quien sepa leerlos (la cola de intenciones),
- * pero no aparecen en `JSON.stringify` ni en los logs de Sentry, así que no se
- * filtran cuerpos de respuesta al reportar un error.
- */
 const HTTP_DETAILS = Symbol.for("lasmunecasderamon.httpDetails");
 
 export function attachHttpDetails<T extends Error>(error: T, details: HttpErrorDetails): T {

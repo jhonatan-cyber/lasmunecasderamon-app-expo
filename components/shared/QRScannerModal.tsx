@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { AppModal as Modal } from '@/components/ui/AppModal';
 import { showToast } from '@/utils/toast-lazy';
-import { apiClientSafe } from '@/api/client';
+import { codigoService } from '@/services';
 import { useAccentColor } from '@/hooks/useAccentColor';
 
 const ZOOM_NORMAL = 0;
@@ -44,11 +44,11 @@ export const QRScannerModal = ({
 
     const fetchCodigo = useCallback(async () => {
         try {
-            const res = await apiClientSafe('/code/current');
+            const res = await codigoService.actual();
             if (res.success) setCodigo((res as any).codigo);
         } catch {}
     }, []);
-    
+
     useEffect(() => {
         const timer = setTimeout(() => {
             if (visible) {
@@ -119,7 +119,7 @@ export const QRScannerModal = ({
     const handleBarCodeScanned = async ({ data }: { data: string }) => {
         if (scanning || loading) return;
         setScanning(true);
-        
+
         haptic.success();
 
         try {

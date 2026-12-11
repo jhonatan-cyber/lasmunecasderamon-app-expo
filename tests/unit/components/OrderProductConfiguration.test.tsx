@@ -514,7 +514,7 @@ describe("Configuración de producto en Expo", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("mixer-loading")).toBeNull(),
     );
-    // El selector está bloqueado hasta que se indique al menos una unidad.
+
     await waitFor(() =>
       expect(
         screen.getByRole("button", {
@@ -671,7 +671,7 @@ describe("Configuración de producto en Expo", () => {
 
     expect(onConfigPress).toHaveBeenCalledWith(botella.id, "hostess");
     expect(useCartStore.getState().cart[0].quantity).toBe(2);
-    // El contador no vuelve a cero: sigue mostrando las 2 unidades elegidas.
+
     expect(screen.getByText("2")).toBeTruthy();
   });
 
@@ -906,8 +906,7 @@ describe("Configuración de producto en Expo", () => {
     fireEvent.click(screen.getByRole("button", { name: seleccionarBebida }));
     fireEvent.click(screen.getByRole("button", { name: /Fanta 500 ml/ }));
 
-    // 4 unidades por botella × 2 botellas = 8 en total.
-    expect(screen.getByText("Stock: 100 · máx 8")).toBeTruthy();
+expect(screen.getByText("Stock: 100 · máx 8")).toBeTruthy();
     const agregar = screen.getByRole("button", {
       name: "Agregar una unidad de Fanta 500 ml",
     });

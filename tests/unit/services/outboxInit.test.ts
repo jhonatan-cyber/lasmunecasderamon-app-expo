@@ -4,12 +4,6 @@ import { ensureMirrorSchema } from '@/services/mirror/schema';
 import { createOutboxRepository } from '@/services/outbox/repository';
 import { createNodeSqliteMirrorDriver } from '../../helpers/nodeSqliteMirrorDriver';
 
-/**
- * Arranque de la cola: el salto de la red a `online` y la vuelta al primer
- * plano deben drenar solos lo que quedó guardado, sin que nadie pulse nada.
- * Los dos disparadores viven en `initOutbox`; acá se ejercitan con el monitor
- * de conectividad y el `AppState` sustituidos.
- */
 const red = vi.hoisted(() => ({
     listeners: [] as ((state: string) => void)[],
     subscribe: vi.fn((listener: (state: string) => void) => {
@@ -49,7 +43,6 @@ const cliente = vi.hoisted(() => ({ apiClientSafe: vi.fn() }));
 
 vi.mock('@/api/client', () => ({ apiClientSafe: cliente.apiClientSafe }));
 
-/** La cola abre el mismo SQLite que el espejo: acá se sustituye por el real de node. */
 const mirror = vi.hoisted(() => ({ driver: null as unknown }));
 
 vi.mock('@/services/mirror', () => ({
@@ -60,10 +53,6 @@ vi.mock('@/services/mirror', () => ({
 const ENVIOS_ORDEN = () =>
     cliente.apiClientSafe.mock.calls.filter(call => String(call[0]) === '/orders').length;
 
-/**
- * `initOutbox` arranca una sola vez por proceso, así que cada prueba reimporta
- * el módulo con el registro limpio para poder ejercitar el arranque de nuevo.
- */
 const arrancarCola = async () => {
     const { initOutbox } = await import('@/services/outbox');
     initOutbox();
@@ -104,20 +93,17 @@ describe('outbox · arranque', () => {
 
         await arrancarCola();
 
-        // Al arrancar ya intenta vaciar lo que quedó de la sesión anterior.
-        await vi.waitFor(() => expect(ENVIOS_ORDEN()).toBe(1));
+await vi.waitFor(() => expect(ENVIOS_ORDEN()).toBe(1));
         expect(repository.list()).toEqual([]);
 
-        // Recuperar la red es el disparador de la sincronización automática.
-        encolarPendiente();
+encolarPendiente();
         emitirRed('offline');
         expect(ENVIOS_ORDEN()).toBe(1);
         emitirRed('online');
         await vi.waitFor(() => expect(ENVIOS_ORDEN()).toBe(2));
         expect(repository.list()).toEqual([]);
 
-        // Volver a la app después de un rato en segundo plano también drena.
-        encolarPendiente();
+encolarPendiente();
         emitirAppState('active');
         await vi.waitFor(() => expect(ENVIOS_ORDEN()).toBe(3));
         expect(repository.list()).toEqual([]);

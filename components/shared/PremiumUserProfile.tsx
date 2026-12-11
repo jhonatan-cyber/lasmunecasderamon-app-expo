@@ -3,8 +3,8 @@ import { BorderRadius } from '@/constants/spacing';
 import { FontFamily } from '@/constants/fonts';
 import { Image } from 'expo-image';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { BASE_URL } from '@/api/client';
-import { AttendanceCodeDisplay } from '@/components/anfitriona/AttendanceCodeDisplay';
+import { BASE_URL } from '@/api/base-url';
+import { AttendanceCodeDisplay } from '@/features/asistencia/components/AttendanceCodeDisplay';
 import { useResponsiveMetrics } from '@/hooks/useResponsiveMetrics';
 import { getUserRole, isAdminRole } from '@/utils/userRole';
 
@@ -12,7 +12,7 @@ interface PremiumUserProfileProps {
     user: any;
     userStatus: number;
     role?: 'anfitriona' | 'garzon' | 'cajero' | string;
-    /** Colores del contenido sobre el degradado del acento. */
+
     gradientText?: string;
     gradientTextMuted?: string;
     controlBg?: string;
@@ -59,9 +59,8 @@ export const PremiumUserProfile = ({
 }: PremiumUserProfileProps) => {
     const { isTablet, isLandscape } = useResponsiveMetrics();
     const compact = isLandscape && !isTablet;
-    // El estado de la imagen se reinicia cuando cambia la foto sin un efecto:
-    // así el primer render ya usa el estado correcto y no hay renders extra.
-    const fotoKey = user?.foto ?? '';
+
+const fotoKey = user?.foto ?? '';
     const [imageState, setImageState] = useState({
         foto: fotoKey,
         error: false,
@@ -85,8 +84,7 @@ export const PremiumUserProfile = ({
         return `${BASE_URL}/api/images/users/default.png`;
     }, [imageError, user?.foto]);
 
-    // El bloque se dibuja sobre el degradado del acento.
-    const textPrimary = gradientText;
+const textPrimary = gradientText;
     const textSecondary = gradientTextMuted;
 
     const lastName =

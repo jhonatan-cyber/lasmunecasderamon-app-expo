@@ -8,12 +8,6 @@ import {
   UnauthorizedError,
 } from '@/api/errors';
 
-/**
- * Errores esperables en un fetch de fondo (refresh de pantalla, SSE, etc.):
- * sin red, timeout, reintentos agotados, abort por unmount o 401 (la sesión
- * la gestiona el authStore). No son bugs: se loguean en debug y NO deben
- * disparar console.error/Sentry (en dev, console.error abre la caja roja).
- */
 const isExpectedFetchError = (error: unknown): boolean => {
   if (!error || typeof error !== 'object') return false;
   const name = (error as Error)?.name;
@@ -32,10 +26,6 @@ const isExpectedFetchError = (error: unknown): boolean => {
   );
 };
 
-/**
- * Claves que nunca viajan a Sentry/breadcrumbs (credenciales, tokens, PII de
- * cobro). Se enmascaran en `meta` antes de cualquier reporte.
- */
 const SENSITIVE_KEY_PATTERN = /(authorization|token|password|passwd|secret|codigo|qr_token|device_date)/i;
 const SCRUBBED = '[redacted]';
 
@@ -74,9 +64,8 @@ const handleSentryError = (error: any) => {
 };
 
 const logger = {
-  // debug/info: solo consola local, SIN breadcrumb (quemaban cuota de Sentry
-  // con ruido de arranque/SSE: cada log era un breadcrumb).
-  debug: (message: string, meta?: Record<string, any>) => {
+
+debug: (message: string, meta?: Record<string, any>) => {
     if (__DEV__) {
       console.debug(JSON.stringify(makeLogEntry('debug', message, scrubMeta(meta))));
     }
@@ -98,18 +87,14 @@ const logger = {
     try {
       console.error(JSON.stringify(makeLogEntry('error', message, scrubbed)));
     } catch {
-      // Si JSON.stringify falla (referencia circular), loguear sin meta
+
       console.error(JSON.stringify(makeLogEntry('error', message, undefined)));
     }
     captureBreadcrumb(message, 'error', scrubbed);
     handleSentryError(error);
   },
-  /**
-   * Para fetches de fondo: lo esperable (sin red, timeout, abort, 401) va a
-   * debug en silencio — la pantalla sigue con datos cacheados. Solo lo
-   * inesperado sube a captureException (caja roja + Sentry).
-   */
-  fetchError: (error: any, meta?: Record<string, any>) => {
+
+fetchError: (error: any, meta?: Record<string, any>) => {
     if (isExpectedFetchError(error)) {
       if (__DEV__) {
         console.debug(

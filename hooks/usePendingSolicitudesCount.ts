@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiClientSafe } from '@/api/client';
+import { solicitudesService } from '@/services';
 import {
   REALTIME_EVENT_NAMES,
   shouldRefreshRequestsFromSse,
@@ -13,22 +13,13 @@ import {
 
 const QUERY_KEY = ['pending-solicitudes-count'] as const;
 
-/**
- * Contador de solicitudes pendientes para la campanita del header.
- *
- * Va separado del query del dashboard: así el badge se actualiza en cuanto
- * llega un evento realtime (o se atiende una solicitud) aunque el dashboard
- * siga en caché.
- */
 export function usePendingSolicitudesCount(enabled = true): number {
   const queryClient = useQueryClient();
 
   const { data } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: async () => {
-      const res = await apiClientSafe<{ count?: number }>(
-        '/service-requests/pending-count',
-      );
+      const res = await solicitudesService.pendingCount<{ count?: number }>();
       return res.success ? Number(res.data?.count || 0) : 0;
     },
     enabled,

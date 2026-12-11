@@ -19,7 +19,8 @@ vi.mock('react-native', () => ({
       {children}
     </button>
   ),
-  StyleSheet: { create: (styles: unknown) => styles, hairlineWidth: 1 }
+  StyleSheet: { create: (styles: unknown) => styles, hairlineWidth: 1 },
+  PanResponder: { create: () => ({ panHandlers: {} }) }
 }));
 vi.mock('@expo/vector-icons/Ionicons', () => ({ default: () => null }));
 vi.mock('@/hooks/useAccentColor', () => ({
@@ -49,8 +50,7 @@ describe('PremiumCalendar', () => {
   it('arma la grilla de 6 semanas y navega de mes', () => {
     renderCalendario();
 
-    // 42 días + los dos botones de navegación.
-    expect(screen.getAllByRole('button')).toHaveLength(44);
+expect(screen.getAllByRole('button')).toHaveLength(44);
     fireEvent.click(screen.getByLabelText('Mes siguiente'));
     expect(screen.getAllByRole('button')).toHaveLength(44);
   });

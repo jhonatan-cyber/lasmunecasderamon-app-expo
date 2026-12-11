@@ -1,1 +1,1 @@
-export { default } from '@/components/screens/ConfiguracionAsistenciaScreen';
+export { default } from '@/features/asistencia/screens/ConfiguracionAsistenciaScreen';

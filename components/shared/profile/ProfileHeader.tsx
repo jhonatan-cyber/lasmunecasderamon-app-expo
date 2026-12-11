@@ -25,7 +25,7 @@ export function ProfileHeader({
   topInset,
   onBack,
 }: ProfileHeaderProps) {
-  // El header usa el primario de marca y adapta el texto para conservar contraste.
+
   const plan = resolveAccentSurface(accentColor);
   const finalHeaderText = plan.text;
   const { scheme, toggleScheme } = useAppearanceStore();

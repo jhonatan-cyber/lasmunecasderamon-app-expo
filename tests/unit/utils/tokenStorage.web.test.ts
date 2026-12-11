@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TokenStorage } from "@/utils/tokenStorage";
 
-// El setup global mockea TokenStorage; acá se prueba el módulo real.
 vi.unmock("@/utils/tokenStorage");
 
 describe("TokenStorage en web", () => {

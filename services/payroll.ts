@@ -1,6 +1,5 @@
 import { apiClientSafe } from '@/api/client-safe';
 
-/** Planilla pendiente de un trabajador: lo acumulado desde su última liquidación. */
 export interface PayrollRow {
   id_usuario: string;
   rol: string;
@@ -29,11 +28,7 @@ export interface PagoNominaRes {
 export const payrollService = {
   list: (signal?: AbortSignal) => apiClientSafe<PayrollRow[]>('/payroll', { signal }),
 
-  /**
-   * `total_esperado` es el total que mostraba la lista: el servidor recalcula y
-   * rechaza el pago si cambió, para no liquidar un monto distinto al confirmado.
-   */
-  pay: (usuarioId: string, totalEsperado: number) =>
+pay: (usuarioId: string, totalEsperado: number) =>
     apiClientSafe<PagoNominaRes>('/payroll', {
       method: 'POST',
       body: JSON.stringify({ usuario_id: usuarioId, total_esperado: totalEsperado }),

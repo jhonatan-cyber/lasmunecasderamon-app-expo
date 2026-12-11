@@ -16,12 +16,8 @@ import { FontFamily } from '@/constants/fonts';
 import { FontSize, BorderRadius } from '@/constants/spacing';
 
 interface Props {
-  /**
-   * Dónde vive la instancia. La raíz cede el turno mientras hay un modal
-   * nativo abierto (él queda encima); el modal muestra la suya dentro de su
-   * propia ventana.
-   */
-  layer?: 'root' | 'modal';
+
+layer?: 'root' | 'modal';
 }
 
 const HIDDEN_OFFSET = -140;
@@ -48,7 +44,7 @@ export function NotificationBanner({ layer = 'root' }: Props) {
   const [{ translateY, opacity, progress }] = useState(() => ({
     translateY: new Animated.Value(HIDDEN_OFFSET),
     opacity: new Animated.Value(0),
-    // El driver nativo no admite `width`; el ancho de la barra corre en JS.
+
     progress: new Animated.Value(1),
   }));
 
@@ -62,8 +58,7 @@ export function NotificationBanner({ layer = 'root' }: Props) {
     });
   }, [opacity, progress, translateY]);
 
-  // `dismiss` es estable, así que el PanResponder puede capturarlo una sola vez.
-  const [panResponder] = useState(() =>
+const [panResponder] = useState(() =>
     PanResponder.create({
       onMoveShouldSetPanResponder: (_event, gesture) => gesture.dy < -6,
       onPanResponderMove: (_event, gesture) => {
@@ -91,7 +86,7 @@ export function NotificationBanner({ layer = 'root' }: Props) {
     progress.setValue(1);
     const barra = Animated.timing(progress, { toValue: 0, duration: 180, useNativeDriver: false });
     if (reducedMotion) {
-      // Fade-only cuando el usuario prefiere movimiento reducido.
+
       Animated.parallel([
         Animated.timing(translateY, { toValue: 0, duration: 160, useNativeDriver: true }),
         Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }),
@@ -121,14 +116,13 @@ export function NotificationBanner({ layer = 'root' }: Props) {
   if (layer === 'root' && modalLayerOpen) return null;
 
   const meta = TYPE_META[notification.type];
-  // El tipo "order" usa el acento del usuario en lugar de un color fijo.
+
   const metaColor = meta.color || accentColor;
   const titleColor = textPrimary;
   const messageColor = textSecondary;
   const label = [notification.text1, notification.text2].filter(Boolean).join('. ');
 
-  // Borde neón en modo oscuro con el color del tipo
-  const neonGlow = isDark ? {
+const neonGlow = isDark ? {
     shadowColor: metaColor,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.4,
@@ -177,7 +171,7 @@ export function NotificationBanner({ layer = 'root' }: Props) {
             ) : null}
           </View>
         </Pressable>
-        {/* Progress bar de tiempo restante en modo oscuro */}
+
         {isDark && (
           <Animated.View
             style={[
@@ -197,9 +191,8 @@ export function NotificationBanner({ layer = 'root' }: Props) {
                 styles.progressFill,
                 {
                   backgroundColor: metaColor,
-                  // Animado con su propio valor y driver JS: `width` no existe en
-                  // el módulo nativo de animación (ese era el aviso en consola).
-                  width: progress.interpolate({
+
+width: progress.interpolate({
                     inputRange: [0, 1],
                     outputRange: ['0%', '100%'],
                   }),

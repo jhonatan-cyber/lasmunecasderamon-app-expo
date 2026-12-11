@@ -7,15 +7,14 @@ export interface CreateClientPayload {
   phone?: string;
 }
 
-/** @see CreateClientPayload */
 export type UpdateClientPayload = CreateClientPayload;
 
 export interface PrepagoPayload {
   cliente_id: string | number;
   monto: number;
   tipo: string;
-  metodo_pago: string;
-  motivo: string;
+  metodo_pago?: string;
+  motivo?: string;
   pagos_mixtos?: { metodo: string; monto: number }[];
 }
 
@@ -41,6 +40,11 @@ export const clientesService = {
   delete: (id: string | number) =>
     apiClientSafe(`/clients?id=${id}`, {
       method: 'DELETE',
+    }),
+
+  get: <T = unknown>(clienteId: string | number, signal?: AbortSignal) =>
+    apiClientSafe<T>(`/clients?id=${encodeURIComponent(String(clienteId))}`, {
+      signal,
     }),
 
   getHistory: (clienteId: string | number, signal?: AbortSignal) =>

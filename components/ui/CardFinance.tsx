@@ -19,10 +19,6 @@ export interface CardFinanceProps {
   children?: React.ReactNode;
 }
 
-/**
- * Reusable finance section with payment pill, total label, and price.
- * Unifies ServiceCardFinance and CuentaCardFinance which share the same layout.
- */
 export const CardFinance: React.FC<CardFinanceProps> = ({
   total,
   pillText,
@@ -34,8 +30,7 @@ export const CardFinance: React.FC<CardFinanceProps> = ({
 }) => {
   const { isDark } = useAccentColor();
 
-  // Glow neón en statusBadge en modo oscuro
-  const badgeNeon = statusBadge && isDark ? {
+const badgeNeon = statusBadge && isDark ? {
     shadowColor: statusBadge.color,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.3,

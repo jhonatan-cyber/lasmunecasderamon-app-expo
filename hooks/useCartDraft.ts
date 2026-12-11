@@ -3,16 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import logger from "@/utils/logger";
 
-/**
- * Persiste y restaura un carrito de compras por usuario y flujo en AsyncStorage.
- * El draft se guarda automáticamente cuando el carrito cambia y se restaura
- * al montar el componente.
- *
- * @param flow - Identificador del flujo (ej: 'sales', 'services').
- * @param cart - Array de items del carrito actual.
- * @param restore - Callback para restaurar items guardados.
- * @returns {() => void} Función para limpiar el draft manualmente.
- */
 export function useCartDraft<T>(
   flow: string,
   cart: T[],

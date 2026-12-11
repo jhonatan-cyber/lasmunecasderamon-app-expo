@@ -1,4 +1,4 @@
-import { ServiciosScreen } from '@/components/screens/ServiciosScreen';
+import { ServiciosScreen } from '@/features/servicios/screens/ServiciosScreen';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 
 export default function CajeroServiciosScreen() {

@@ -15,7 +15,7 @@ import { useAccentColor } from '@/hooks/useAccentColor';
 
 export interface AmountInputProps {
   value: string;
-  /** Recibe el texto ya escrito (sin formatear); el caller aplica su formato. */
+
   onChange: (text: string) => void;
   label?: string;
   placeholder?: string;
@@ -36,10 +36,6 @@ export interface AmountInputProps {
   inputStyle?: StyleProp<TextStyle>;
 }
 
-/**
- * Campo de monto reutilizable. Reemplaza los tres inputs duplicados en los
- * modales de carga de saldo (clientes, nueva venta y nuevo servicio).
- */
 export const AmountInput: React.FC<AmountInputProps> = ({
   value,
   onChange,

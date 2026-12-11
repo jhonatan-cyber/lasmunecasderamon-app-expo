@@ -41,9 +41,8 @@ const StatCard = ({ label, value, icon, color, isDark, cardBg, textPrimary, text
                 alignSelf: 'center',
                 padding: isFullWidth ? (isTablet ? 30 : 20) : (isTablet ? 24 : 16),
                 borderRadius: isFullWidth ? (isTablet ? 32 : 24) : (isTablet ? 24 : 18),
-                // En claro la tarjeta es blanca sobre pantalla blanca: el borde
-                // es lo que la delimita (en oscuro se tiñe con el color).
-                borderWidth: 1,
+
+borderWidth: 1,
                 borderColor: isDark ? `${color}40` : 'rgba(0,0,0,0.10)',
             }
         ]}

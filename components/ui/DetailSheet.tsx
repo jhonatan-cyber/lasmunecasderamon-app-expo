@@ -48,7 +48,7 @@ export interface DetailSheetProps {
   onRetry?: () => void;
   height?: number | string;
   maxWidth?: number;
-  /** Contenido del propio módulo (secciones propias, fotos, distribuciones…). */
+
   children?: React.ReactNode;
   sections?: DetailSheetSection[];
   footerActions?: DetailSheetAction[];
@@ -56,10 +56,6 @@ export interface DetailSheetProps {
   refreshControl?: React.ReactElement;
 }
 
-/**
- * Modal de detalle compartido: header (título/código/estado/cerrar), cuerpo
- * desplazable y pie de acciones. Unifica ventas, pedidos, servicios y clientes.
- */
 export const DetailSheet: React.FC<DetailSheetProps> = ({
   visible,
   onClose,

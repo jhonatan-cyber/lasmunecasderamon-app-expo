@@ -1,14 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-/**
- * Modales nativos abiertos en este momento.
- *
- * Un `Modal` de React Native vive en su propia ventana y siempre queda por
- * encima del árbol raíz, así que el banner de notificaciones no se vería si
- * siguiera montado solo ahí. `AppModal` suma uno al abrirse y lo resta al
- * cerrarse; con al menos uno abierto, la raíz cede el banner y cada modal
- * muestra el suyo dentro de su propia ventana.
- */
 let openModals = 0;
 const listeners = new Set<() => void>();
 

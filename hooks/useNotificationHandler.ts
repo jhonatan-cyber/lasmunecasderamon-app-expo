@@ -85,8 +85,7 @@ export function useNotificationHandler() {
     useEffect(() => {
         if (!user) return;
 
-        // En Expo Go estos devuelven null (push desactivado) — no crashea.
-        notificationListener.current = addNotificationReceivedListener((notification: NotificationsType.Notification) => {
+notificationListener.current = addNotificationReceivedListener((notification: NotificationsType.Notification) => {
             const { title, body } = notification.request.content;
 
             triggerNotificationEffects(title || "", body || "", getUserRoleName(user));
@@ -101,10 +100,10 @@ export function useNotificationHandler() {
         return () => {
             try {
                 notificationListener.current?.remove();
-            } catch { /* no-op */ }
+            } catch {             }
             try {
                 responseListener.current?.remove();
-            } catch { /* no-op */ }
+            } catch {             }
             notificationListener.current = null;
             responseListener.current = null;
         };

@@ -6,19 +6,18 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 export type ThemeScheme = 'light' | 'dark';
 
 interface AppearanceState {
-    /** Esquema elegido por el usuario. `null` significa "seguir al sistema". */
+
     scheme: ThemeScheme | null;
     setScheme: (scheme: ThemeScheme) => void;
     toggleScheme: () => void;
 }
 
-/** Get system color scheme safely across platforms */
 function getSystemScheme(): ThemeScheme {
     if (Platform.OS !== 'web') {
         const scheme = Appearance.getColorScheme();
         return scheme === 'dark' ? 'dark' : 'light';
     } else {
-        // On web, use window.matchMedia to detect system preference
+
         if (typeof window !== 'undefined' && window.matchMedia) {
             return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
@@ -26,26 +25,18 @@ function getSystemScheme(): ThemeScheme {
     }
 }
 
-/** Apply theme to web document */
 function applyWebScheme(scheme: ThemeScheme | null) {
     if (typeof document === 'undefined') return;
-    
+
     const root = document.documentElement;
-    
-    // Remove existing scheme classes
-    root.classList.remove('light', 'dark');
-    
-    // Set the color-scheme CSS property for native UI elements
-    const effectiveScheme = scheme ?? getSystemScheme();
+
+root.classList.remove('light', 'dark');
+
+const effectiveScheme = scheme ?? getSystemScheme();
     root.classList.add(effectiveScheme);
     root.style.colorScheme = effectiveScheme;
 }
 
-/**
- * El esquema de color se guardaba solo en memoria: al reiniciar la app volvía
- * al tema del sistema. Este store lo persiste y lo aplica al rehidratar, antes
- * de que se monte la primera pantalla.
- */
 export const useAppearanceStore = create<AppearanceState>()(
     persist(
         (set, get) => ({

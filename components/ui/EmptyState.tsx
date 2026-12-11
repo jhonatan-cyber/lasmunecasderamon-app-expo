@@ -40,11 +40,10 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     const iconSize = isTablet ? 96 : 72;
     const iconInnerSize = isTablet ? 48 : 36;
 
-    // Animación de flotar del ícono (desactivado con reducedMotion)
-    const floatValue = useSharedValue(0);
+const floatValue = useSharedValue(0);
     useEffect(() => {
         if (reducedMotion) {
-            // Sin animación de flotar cuando el usuario prefiere movimiento reducido.
+
             floatValue.value = 0;
             return;
         }
@@ -62,8 +61,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         transform: [{ translateY: floatValue.value }],
     }));
 
-    // Glow neón en botón de acción en modo oscuro
-    const actionNeonGlow = isDark ? {
+const actionNeonGlow = isDark ? {
         shadowColor: accentColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.4,
@@ -71,8 +69,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         elevation: 4,
     } : {};
 
-    // Patrón sutil de fondo con líneas diagonales
-    const patternBg = {
+const patternBg = {
         opacity: 0.03,
     };
 
@@ -83,7 +80,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             transition={{ type: 'spring', delay: 100 }}
         >
             <View style={[styles.container, { backgroundColor: cardBg, borderColor }, style]}>
-                {/* Patrón de fondo sutil */}
+
                 <View style={[styles.patternOverlay, patternBg]}>
                     {[...Array(6)].map((_, i) => (
                         <View

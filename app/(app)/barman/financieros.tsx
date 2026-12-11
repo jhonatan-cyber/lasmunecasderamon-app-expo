@@ -1,5 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
-import { FinancialEventsScreen } from '@/components/screens/FinancialEventsScreen';
+import { FinancialEventsScreen } from '@/features/finanzas/screens/FinancialEventsScreen';
 
 export default function BarmanFinancierosScreen() {
     const router = useRouter();

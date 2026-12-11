@@ -1,4 +1,13 @@
-import { apiClientSafe } from '@/api/client';
+import {
+  anticiposService,
+  authService,
+  barService,
+  cajaService,
+  eventsService,
+  serviciosService,
+  solicitudesService,
+  usersService,
+} from '@/services';
 import {
   useDebouncedEventListener,
   useDebouncedEventListeners,
@@ -16,7 +25,7 @@ import { showToast } from '@/utils/toast-lazy';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
-import type { EnvaseResumen } from '@/hooks/useEnvasesScreen';
+import type { EnvaseResumen } from '@/features/bar/types/envases';
 import {
   emitRefreshRequests,
   REALTIME_EVENT_NAMES,
@@ -78,13 +87,13 @@ export interface DashboardData {
   userStatus: number;
   activeService: ActiveService | null;
   pendingCount: number;
-  /** Pedidos en cola o en curso en el salón (estado 1 y 2). */
+
   pendingOrders?: number;
-  /** Solicitudes de servicio esperando atención. */
+
   pendingRequests?: number;
-  /** Transferencias de stock sin confirmar (barman). */
+
   pendingTransfers?: number;
-  /** Anticipos aprobados por el admin que aún no se entregaron. */
+
   pendingAdvances?: number;
   payoutTotal: number;
   payoutBreakdown?: {
@@ -107,24 +116,6 @@ const initialStats: DashboardStats = {
   svcCount: 0,
 };
 
-/**
- * Hook centralizado para cargar los datos del dashboard según el rol del usuario.
- *
- * @returns {object} Objeto con los datos del dashboard:
- *   - loading: boolean — si está cargando por primera vez
- *   - refreshing: boolean — si está refrescando datos
- *   - error: Error | null — error de la última consulta
- *   - stats: DashboardStats — estadísticas del usuario
- *   - userStatus: number — estado actual del usuario
- *   - hasNewAlert: boolean — si hay alerta nueva sin leer
- *   - activeService: ActiveService | null — servicio activo (anfitriona/garzón)
- *   - pendingCount: number — cantidad de solicitudes pendientes (cajero)
- *   - containerSummary: EnvaseResumen | null — resumen de envases (barman)
- *   - selectedDates: string[] — fechas seleccionadas en el filtro
- *   - setSelectedDates: (dates: string[]) => void — setter de fechas
- *   - setHasNewAlert: (v: boolean) => void — setter de alerta nueva
- *   - onRefresh: () => Promise<void> — función para refrescar datos
- */
 export function useDashboardData(role: UserRole) {
   const queryClient = useQueryClient();
   const userId = useAuthStore((state) => state.user?.id);
@@ -139,46 +130,43 @@ export function useDashboardData(role: UserRole) {
     error,
     refetch,
   } = useQuery({
-    // El alcance del administrador cambia qué datos se piden (anticipos), así
-    // que forma parte de la clave: si cambian los permisos, se vuelve a pedir.
-    queryKey: ['dashboard', role, userId, esAdmin ? 'admin' : 'user'],
+
+queryKey: ['dashboard', role, userId, esAdmin ? 'admin' : 'user'],
     enabled: Boolean(userId),
     queryFn: async () => {
       const endpoints = [
-        apiClientSafe<DashboardEvent[]>('/events/user'),
-        apiClientSafe('/auth/me'),
-        apiClientSafe('/users/status'),
-        apiClientSafe<MeStatsData>('/users/me/stats'),
-        apiClientSafe<AdvancesMaxData>('/advances/max'),
+        eventsService.getUserEvents<DashboardEvent[]>(),
+        authService.me(),
+        usersService.status(),
+        usersService.meStats<MeStatsData>(),
+        anticiposService.getMaximo<AdvancesMaxData>(),
       ];
 
-      // Índices de las respuestas comunes
-      const EVENTS_INDEX = 0;
+const EVENTS_INDEX = 0;
       const ME_INDEX = 1;
       const STATUS_INDEX = 2;
       const ME_STATS_INDEX = 3;
       const ADVANCES_MAX_INDEX = 4;
-      // Los endpoints específicos por rol comienzan en INDEX 5
+
       const ROLE_SPECIFIC_START = 5;
 
       if (role === 'anfitriona') {
-        endpoints.push(apiClientSafe<DashboardStats>('/events/stats'));
-        endpoints.push(apiClientSafe<ServicioRaw[]>('/services/user'));
+        endpoints.push(eventsService.stats<DashboardStats>());
+        endpoints.push(serviciosService.userServices<ServicioRaw[]>());
       } else if (role === 'garzon') {
-        endpoints.push(apiClientSafe<DashboardStats>('/events/stats'));
-        endpoints.push(apiClientSafe<CashStatusData>('/cashregister/status'));
-        endpoints.push(apiClientSafe<PendingCountData>('/service-requests/pending-count'));
+        endpoints.push(eventsService.stats<DashboardStats>());
+        endpoints.push(cajaService.status<CashStatusData>());
+        endpoints.push(solicitudesService.pendingCount<PendingCountData>());
       } else if (role === 'cajero') {
-        endpoints.push(apiClientSafe<Record<string, unknown>>('/cash-register/stats'));
-        endpoints.push(apiClientSafe<PendingCountData>('/service-requests/pending-count'));
-        // Solo el administrador aprueba anticipos: el contador de la tarjeta
-        // "Anticipos" no tiene sentido para un cajero sin esa tarea.
-        if (esAdmin) endpoints.push(apiClientSafe<unknown>('/advances'));
+        endpoints.push(cajaService.stats<Record<string, unknown>>());
+        endpoints.push(solicitudesService.pendingCount<PendingCountData>());
+
+if (esAdmin) endpoints.push(anticiposService.list<unknown>());
       } else if (role === 'barman') {
-        endpoints.push(apiClientSafe<DashboardStats>('/events/stats'));
-        endpoints.push(apiClientSafe<Record<string, unknown>>('/bar'));
-        endpoints.push(apiClientSafe<unknown[]>('/transfers/pending'));
-        endpoints.push(apiClientSafe<EnvaseResumen>('/bar/containers/summary'));
+        endpoints.push(eventsService.stats<DashboardStats>());
+        endpoints.push(barService.stock<Record<string, unknown>>());
+        endpoints.push(barService.pendingTransfers<unknown[]>());
+        endpoints.push(barService.containerSummary<EnvaseResumen>());
       }
 
       const results = await Promise.all(
@@ -237,7 +225,7 @@ export function useDashboardData(role: UserRole) {
               : Array.isArray((advancesPayload as { data?: unknown[] })?.data)
                 ? ((advancesPayload as { data: unknown[] }).data as any[])
                 : [];
-            // Estado 2 = solicitud pendiente de aprobar o rechazar.
+
             extraData.pendingAdvances = advances.filter(
               (item) => Number(item?.estado) === 2,
             ).length;
@@ -258,8 +246,7 @@ export function useDashboardData(role: UserRole) {
             .updateProfile(meData.user as any, { localOnly: true });
         }
 
-        // Obtener los montos reales de /advances/max si está disponible
-        const advancesData = (advancesMaxRes as ApiRes<AdvancesMaxData>).data;
+const advancesData = (advancesMaxRes as ApiRes<AdvancesMaxData>).data;
         const advancesMontoAsistencia = advancesData?.monto_asistencia;
         const advancesMontoComisiones = advancesData?.monto_comisiones;
         const advancesMontoPropinas = advancesData?.monto_propinas;
@@ -267,9 +254,7 @@ export function useDashboardData(role: UserRole) {
 
         const meStats = (meStatsRes as ApiRes<MeStatsData>).data?.stats;
 
-        // Usar los datos reales de /advances/max si están disponibles,
-        // de lo contrario usar /users/me/stats, y si no, ceros
-        const montoAsistencia = advancesMontoAsistencia != null
+const montoAsistencia = advancesMontoAsistencia != null
           ? Number(advancesMontoAsistencia)
           : Number(meStats?.montoAsistencia || 0);
         const montoComisiones = advancesMontoComisiones != null

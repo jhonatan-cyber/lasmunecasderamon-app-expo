@@ -1,10 +1,10 @@
 import {
-    apiClientSafe,
     setForbiddenHandler,
     setSessionConfirmedHandler,
     setTokenInMemory,
     setUnauthorizedHandler,
-} from '@/api/client';
+} from '@/api/token';
+import { authService, usersService } from '@/services';
 import logger from '@/utils/logger';
 import {
     createOfflineSession,
@@ -33,11 +33,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         }
     });
 
-    // 403 con sesión válida: suele ser rol revocado/borrado. Se revalida
-    // contra /auth/me; si el servidor ya no resuelve al usuario, se marca
-    // la sesión como expirada. Guarda anti-loop: el /auth/me del recheck no
-    // dispara otro recheck.
-    let forbiddenCheckInFlight = false;
+let forbiddenCheckInFlight = false;
     setForbiddenHandler(() => {
         if (get().user === null || forbiddenCheckInFlight) return;
         forbiddenCheckInFlight = true;
@@ -50,10 +46,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         });
     });
 
-    // Cada respuesta 2xx del API confirma que la sesión sigue viva, así que
-    // reinicia la ventana de gracia offline (con un intervalo mínimo para no
-    // escribir en disco en cada petición).
-    setSessionConfirmedHandler(() => {
+setSessionConfirmedHandler(() => {
         const { user, offlineSession } = get();
         if (shouldRefreshOfflineSession(offlineSession, user?.id)) {
             void get().startOfflineSession();
@@ -80,8 +73,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
                 const parsed = parseOfflineSession(raw);
                 const currentUser = get().user;
 
-                // Un marcador de otro usuario (o de una sesión ya cerrada) no vale.
-                if (parsed && currentUser && parsed.userId !== currentUser.id) {
+if (parsed && currentUser && parsed.userId !== currentUser.id) {
                     await AsyncStorage.removeItem(OFFLINE_SESSION_STORAGE_KEY);
                     set({ offlineSession: null });
                     return null;
@@ -108,9 +100,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
                 logger.captureException(error, { context: 'authStore:startOfflineSession' });
             }
 
-            // Aunque falle el disco, en memoria queda: la app no se bloquea por
-            // no poder escribir el marcador.
-            set({ offlineSession: session });
+set({ offlineSession: session });
         },
 
         clearOfflineSession: async () => {
@@ -149,8 +139,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
                         emailToSend = `${emailToSend}@lasmuñecasderamon.com`;
                     }
 
-
-                    const parsed = loginSchema.safeParse({
+const parsed = loginSchema.safeParse({
                         email: emailToSend,
                         password,
                     });
@@ -167,12 +156,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
                     payload.codigo = codigo;
                 }
 
-                const response = await apiClientSafe('/auth/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                    retries: 0,
-                });
+                const response = await authService.login(payload);
                 const authData = response as unknown as LoginResponse;
 
                 if (authData.requiereCodigo) {
@@ -185,7 +169,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
                 const { token, user, asistenciaRegistrada = false } = authData;
                 await TokenStorage.saveToken(token!);
-                // Persiste el refresh token para que la sesión no caduque a los 15 min
+
                 if (authData.refreshToken) {
                     await TokenStorage.saveRefreshToken(authData.refreshToken);
                 }
@@ -193,7 +177,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
                 setTokenInMemory(token!);
                 set({ user: user!, token, tempAuthData: null, biometricoFacialEnrolled: Boolean(user?.biometrico_facial) });
-                // El login acaba de confirmar la sesión contra el servidor.
+
                 await get().startOfflineSession();
 
                 return {
@@ -208,16 +192,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
         },
 
         logout: async () => {
-            // El refresh token identifica la sesión a revocar aunque el access
-            // token ya haya vencido; sin él el servidor no puede cerrar el sid.
-            const refreshToken = await TokenStorage.getRefreshToken().catch(() => null);
+
+const refreshToken = await TokenStorage.getRefreshToken().catch(() => null);
             try {
-                await apiClientSafe(
-                    '/auth/logout',
-                    refreshToken
-                        ? { method: 'POST', headers: { 'x-refresh-token': refreshToken } }
-                        : { method: 'POST' }
-                );
+                await authService.logout(refreshToken);
             } catch (e) {
                 logger.error('API Logout failed', { error: e });
             }
@@ -226,10 +204,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
             const { useCartStore } = await import('./cartStore');
             useCartStore.getState().clearCart();
             await get().clearOfflineSession();
-            // La credencial biométrica no debe sobrevivir al logout (ni al
-            // force_logout / rol borrado): si no, el login biométrico
-            // reviviría una sesión ya cerrada en el servidor.
-            await get().removeCredentials().catch(() => {
+
+await get().removeCredentials().catch(() => {
                 logger.debug('No se pudieron eliminar las credenciales biométricas al cerrar sesión.');
             });
             setTokenInMemory(null);
@@ -246,9 +222,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
                     return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timeoutHandle));
                 };
 
-                // Lecturas independientes en paralelo (antes seriales con peor
-                // caso >4s de splash). Cada una tolera su propio fallo.
-                const [token, userStr, biometricEnabled] = await Promise.all([
+const [token, userStr, biometricEnabled] = await Promise.all([
                     withTimeout(TokenStorage.getToken(), AUTH_CHECK_TIMEOUT_MS).catch(() => null),
                     withTimeout(AsyncStorage.getItem('user'), AUTH_CHECK_TIMEOUT_MS).catch(() => null),
                     withTimeout(AsyncStorage.getItem('biometricEnabled'), AUTH_CHECK_TIMEOUT_MS).catch(() => null),
@@ -264,17 +238,12 @@ export const useAuthStore = create<AuthState>((set, get) => {
                             biometricoFacialEnrolled: Boolean(parsedUser.biometrico_facial),
                         });
 
-                        // Solo se carga el marcador: NO se crea. La ventana
-                        // offline nace del contacto real con el servidor
-                        // (login o primer 2xx vía setSessionConfirmedHandler).
-                        // Crear gracia aquí dejaba operar 12h con un token que
-                        // el backend ya pudo haber revocado.
-                        await withTimeout(
+await withTimeout(
                             get().loadOfflineSession(),
                             AUTH_CHECK_TIMEOUT_MS,
                         ).catch(() => null);
                     } catch {
-                        // user corrupto en disco: se arranca sin sesión.
+
                         setTokenInMemory(null);
                         set({ token: null, user: null });
                     }
@@ -288,20 +257,13 @@ export const useAuthStore = create<AuthState>((set, get) => {
             }
         },
 
-        /**
-         * Reconsulta /auth/me y actualiza el usuario local. La app no cachea
-         * permisos (stateless), así que el refresh sirve para mantener el perfil
-         * al día y para detectar sesiones cuyo rol dejó de existir: si el
-         * servidor ya no resuelve al usuario, devuelve false.
-         */
-        refreshUser: async () => {
+refreshUser: async () => {
             try {
-                const res = (await apiClientSafe('/auth/me')) as any;
+                const res = (await authService.me()) as any;
                 const servidor = res?.user ?? res?.data?.user ?? res?.data;
                 const currentUser = get().user;
-                // El servidor puede mandar el id numérico o el objeto en otra
-                // forma tras un deploy: sin id válido no se toca la sesión.
-                const parsed = serverUserSchema.safeParse(servidor);
+
+const parsed = serverUserSchema.safeParse(servidor);
                 if (!res?.success || !parsed.success || !currentUser) {
                     if (res?.success && !parsed.success) {
                         logger.debug('authStore:refreshUser descartó /auth/me inválido');
@@ -312,7 +274,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
                 await AsyncStorage.setItem('user', JSON.stringify(updatedUser));
                 set({ user: updatedUser });
                 set({ biometricoFacialEnrolled: Boolean(updatedUser.biometrico_facial) });
-                // /auth/me respondió: sesión confirmada, ventana offline al día.
+
                 await get().startOfflineSession();
                 return true;
             } catch (err) {
@@ -336,12 +298,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
             if (options?.localOnly) return true;
 
-            // Optimista en local, pero se espera al servidor y se reporta:
-            // sin red el PUT falla y el llamador puede avisar/reintentar.
-            try {
-                const res = await apiClientSafe('/users', {
-                    method: 'PUT',
-                    body: JSON.stringify({ id: currentUser.id, ...partialUser }),
+try {
+                const res = await usersService.update({
+                    id: currentUser.id,
+                    ...partialUser,
                 });
                 return res?.success !== false;
             } catch (err) {

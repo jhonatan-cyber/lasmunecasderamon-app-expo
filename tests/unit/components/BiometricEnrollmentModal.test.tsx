@@ -13,8 +13,6 @@ const { takePictureMock, setBiometricoFacialEnrolled, medirMock, disponibleMock 
     disponibleMock: vi.fn(),
 }));
 
-// El detector nativo no existe en tests: se controla desde acá si está
-// disponible y qué rotación informa para cada foto.
 vi.mock('@/components/ui/NotificationBanner', () => ({ NotificationBanner: () => null }));
 vi.mock('@/components/shared/biometric/deteccionGiro', async (importOriginal) => {
     const actual =
@@ -44,13 +42,12 @@ vi.mock('expo-camera', async () => {
 
 vi.mock('react-native', () => ({
     StyleSheet: { create: (styles: unknown) => styles, absoluteFill: {}, absoluteFillObject: {} },
-    // `BorderRadius.card` lee el tamaño de ventana en tiempo de importación.
+
     Dimensions: { get: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }) },
     View: ({ children }: any) => <div>{children}</div>,
     Text: ({ children }: any) => <span>{children}</span>,
-    // El panel usa Pressable con render prop (`{({ pressed }) => ...}`): el
-    // mock tiene que invocarla, si no React rechaza una función como hijo.
-    Pressable: ({ children, onPress, disabled }: any) => (
+
+Pressable: ({ children, onPress, disabled }: any) => (
         <button onClick={onPress} disabled={disabled}>
             {typeof children === 'function' ? children({ pressed: false }) : children}
         </button>
@@ -101,12 +98,10 @@ async function avanzar(ms: number) {
     });
 }
 
-/** Deja la cámara montada y lista (250 ms de apertura + onCameraReady). */
 async function abrirCamara() {
     await avanzar(300);
 }
 
-/** Un ciclo completo: espera entre fotos + pausa del acierto + captura. */
 const CICLO_MS = 1400;
 
 describe('BiometricEnrollmentModal', () => {
@@ -186,13 +181,11 @@ describe('BiometricEnrollmentModal', () => {
         await avanzar(CICLO_MS);
         expect(takePictureMock.mock.calls.filter(([opts]) => opts?.base64 === true)).toHaveLength(1);
 
-        // Giro insuficiente: sigue pidiendo sin capturar.
-        medirMock.mockResolvedValue({ disponible: true, rostro: true, yaw: 8 });
+medirMock.mockResolvedValue({ disponible: true, rostro: true, yaw: 8 });
         await avanzar(3000);
         expect(takePictureMock.mock.calls.filter(([opts]) => opts?.base64 === true)).toHaveLength(1);
 
-        // Alcanza el umbral: captura y avanza.
-        medirMock.mockResolvedValue({ disponible: true, rostro: true, yaw: 40 });
+medirMock.mockResolvedValue({ disponible: true, rostro: true, yaw: 40 });
         await avanzar(CICLO_MS);
         expect(takePictureMock.mock.calls.filter(([opts]) => opts?.base64 === true)).toHaveLength(2);
         expect(screen.getByText('Girá a la derecha')).toBeTruthy();

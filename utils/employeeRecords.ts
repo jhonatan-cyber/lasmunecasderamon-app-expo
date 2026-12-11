@@ -1,4 +1,4 @@
-/** Validate personal-list responses and normalize database numeric strings. */
+
 export function normalizeEmployeeRecords<T>(
   value: unknown,
   numericFields: readonly string[],

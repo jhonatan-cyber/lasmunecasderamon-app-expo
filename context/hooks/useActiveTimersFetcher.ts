@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { apiClientSafe } from "@/api/client";
+import { timersService } from "@/services";
 import { MetodoPago } from "@/types/api";
 import type { Timer } from "@/context/types";
 import type { TimerRawData } from "@/types/realtime";
@@ -50,10 +50,7 @@ export function useActiveTimersFetcher({
     try {
       logger.debug("[ActiveTimersFetcher] Calling fetchActiveTimers");
 
-      const raw = await apiClientSafe<TimerRawData[]>(
-        "/timers/active?source=mobile",
-        { timeout: 20000 },
-      );
+      const raw = await timersService.active<TimerRawData[]>();
       const data = raw as unknown as ActiveTimersResponse;
       if (data.success && Array.isArray(data.data)) {
         if (data.serverTime) {
@@ -130,8 +127,7 @@ export function useActiveTimersFetcher({
     fetchActiveTimersRef.current = fetchActiveTimers;
   }, [fetchActiveTimers]);
 
-  // Cleanup retryTimer on unmount
-  useEffect(() => {
+useEffect(() => {
     return () => {
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
     };

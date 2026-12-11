@@ -5,10 +5,10 @@ import { computeResponsiveMetrics, isTabletSize, TABLET_MIN_WIDTH } from '@/util
 describe('isTabletSize', () => {
     it('es la regla única: se decide por el lado corto', () => {
         expect(isTabletSize(375, 812)).toBe(false);
-        // Móvil en horizontal: ancho > 768 pero lado corto < 768.
+
         expect(isTabletSize(844, 390)).toBe(false);
         expect(isTabletSize(TABLET_MIN_WIDTH, 1024)).toBe(true);
-        // Tablet girada: conserva la clasificación.
+
         expect(isTabletSize(1024, TABLET_MIN_WIDTH)).toBe(true);
     });
 });
@@ -37,9 +37,8 @@ describe('computeResponsiveMetrics', () => {
         const narrow = computeResponsiveMetrics(320, 568);
         const wide = computeResponsiveMetrics(460, 932);
 
-        // 320/375 = 0.85 se eleva al mínimo de 0.9 → 16 * 0.9 = 14.4 ≈ 14
-        expect(narrow.spacing.md).toBe(14);
-        // 460/375 = 1.23 se baja al máximo de 1.15 → 16 * 1.15 = 18.4 ≈ 18
+expect(narrow.spacing.md).toBe(14);
+
         expect(wide.spacing.md).toBe(18);
     });
 
@@ -47,7 +46,7 @@ describe('computeResponsiveMetrics', () => {
         const landscapePhone = computeResponsiveMetrics(844, 390);
 
         expect(landscapePhone.isLandscape).toBe(true);
-        // Un móvil girado no debe convertirse en tablet ni cambiar su densidad.
+
         expect(landscapePhone.isTablet).toBe(false);
         expect(landscapePhone.spacing.md).toBe(computeResponsiveMetrics(390, 844).spacing.md);
     });

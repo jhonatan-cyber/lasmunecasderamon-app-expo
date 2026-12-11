@@ -52,8 +52,7 @@ describe('inAppNotifications', () => {
     showToast({ type: 'order', text1: 'Pedido 2' });
     expect(getCurrentNotification()).toMatchObject({ text1: 'Falló' });
 
-    // el error interrumpió un success, así que este vuelve primero a la cola
-    hideToast();
+hideToast();
     expect(getCurrentNotification()).toMatchObject({ text1: 'Guardado' });
 
     hideToast();

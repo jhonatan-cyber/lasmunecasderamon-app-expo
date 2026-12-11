@@ -21,8 +21,6 @@ interface SkeletonProps {
     style?: StyleProp<ViewStyle>;
 }
 
-
-
 export const Skeleton: React.FC<SkeletonProps> = ({
     width = '100%',
     height = 20,
@@ -40,7 +38,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
 
     useEffect(() => {
         if (reducedMotion) {
-            // Sin animación shimmer cuando el usuario prefiere movimiento reducido.
+
             return;
         }
         shimmerValue.value = withRepeat(

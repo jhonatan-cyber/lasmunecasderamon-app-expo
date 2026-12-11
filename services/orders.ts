@@ -1,11 +1,14 @@
 import { apiClientSafe } from '@/api/client-safe';
 
 export const ordersService = {
-  list: () =>
-    apiClientSafe('/orders'),
+  list: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/orders', { signal }),
 
-  detail: (id: string | number) =>
-    apiClientSafe(`/orders/detail?id=${id}`),
+mine: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/orders/user', { signal }),
+
+  detail: <T = unknown>(id: string | number, signal?: AbortSignal) =>
+    apiClientSafe<T>(`/orders/detail?id=${encodeURIComponent(String(id))}`, { signal }),
 
   update: (id: string | number, data: Record<string, unknown>) =>
     apiClientSafe(`/orders/${id}`, {

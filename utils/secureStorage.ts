@@ -2,9 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-// expo-secure-store no tiene implementación web (su módulo es un objeto vacío),
-// así que en el navegador se guarda en AsyncStorage (localStorage) para no
-// romper el login ni la sesión.
 export const secureStorage = {
   async setItem(key: string, value: string) {
     if (Platform.OS === 'web') {

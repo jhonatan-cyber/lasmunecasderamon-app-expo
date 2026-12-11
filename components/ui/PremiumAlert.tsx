@@ -27,13 +27,8 @@ interface PremiumAlertProps {
     type?: 'info' | 'success' | 'warning' | 'danger';
     onConfirm?: () => void;
     onCancel?: () => void;
-    /**
-     * Cierre sin ejecutar la acción confirmada. Si no se pasa, se usa
-     * `onCancel`. Neither botón de cierre debe llamar a `onConfirm`: con
-     * `onRequestClose={onConfirm}` el botón "atrás" de Android ejecutaba la
-     * acción (p. ej. anular una venta) en lugar de descartarla.
-     */
-    onDismiss?: () => void;
+
+onDismiss?: () => void;
     showCancel?: boolean;
     confirmText?: string;
     cancelText?: string;
@@ -55,20 +50,13 @@ export const PremiumAlert: React.FC<PremiumAlertProps> = ({
     const { isTablet } = useResponsiveMetrics();
     const reducedMotion = useReducedMotion();
 
-    // Descartar nunca ejecuta la acción confirmada: llama a `onDismiss` y, si
-    // no existe, a `onCancel`. Sin ninguno de los dos no hay forma de cerrar,
-    // así que la "X" se oculta en vez de quedar como un botón inerte.
-    const handleDismiss = useCallback(() => {
+const handleDismiss = useCallback(() => {
         (onDismiss ?? onCancel)?.();
     }, [onDismiss, onCancel]);
 
     const puedeDescartar = Boolean(onDismiss ?? onCancel);
 
-    // Evita el doble toque: una confirmación (p. ej. pagar nómina) no puede
-    // ejecutarse dos veces seguidas. El bloqueo es temporal, no permanente:
-    // si la acción falla y el modal sigue abierto (caso real en `pagos` y
-    // `anticipos-admin`), el usuario tiene que poder reintentar.
-    const confirmando = useRef(false);
+const confirmando = useRef(false);
     const liberando = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
@@ -106,9 +94,7 @@ export const PremiumAlert: React.FC<PremiumAlertProps> = ({
         }
     };
 
-    // Tonos oscurecidos: el blanco sobre los colores originales no llegaba a
-    // AA (success 2.5:1, warning 2.2:1, danger 3.8:1).
-    const getColor = () => {
+const getColor = () => {
         switch (type) {
             case 'danger': return '#B91C1C';
             case 'success': return '#047857';
@@ -122,13 +108,12 @@ export const PremiumAlert: React.FC<PremiumAlertProps> = ({
     const padding = isTablet ? 32 : 24;
     const alertColor = getColor();
 
-    // Animación de entrada con scale y opacity (spring)
-    const alertScale = useSharedValue(0.8);
+const alertScale = useSharedValue(0.8);
     const alertOpacity = useSharedValue(0);
     useEffect(() => {
         if (visible) {
             if (reducedMotion) {
-                // Sin animación cuando el usuario prefiere movimiento reducido.
+
                 alertScale.value = 1;
                 alertOpacity.value = 1;
             } else {
@@ -141,8 +126,7 @@ export const PremiumAlert: React.FC<PremiumAlertProps> = ({
         }
     }, [visible, alertScale, alertOpacity, reducedMotion]);
 
-    // Shake animation en el ícono para tipo danger (desactivado con reducedMotion)
-    const shakeRotate = useSharedValue(0);
+const shakeRotate = useSharedValue(0);
     useEffect(() => {
         if (visible && type === 'danger' && !reducedMotion) {
             shakeRotate.value = withSequence(
@@ -164,8 +148,7 @@ export const PremiumAlert: React.FC<PremiumAlertProps> = ({
         transform: [{ rotate: `${shakeRotate.value}deg` }],
     }));
 
-    // Glow neón en modo oscuro con el color del tipo
-    const neonGlow = isDark ? {
+const neonGlow = isDark ? {
         shadowColor: alertColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.4,

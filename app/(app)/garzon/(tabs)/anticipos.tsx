@@ -1,2 +1,2 @@
-export { default } from '@/components/screens/AnticiposScreen';
+export { default } from '@/features/anticipos/screens/AnticiposScreen';
 

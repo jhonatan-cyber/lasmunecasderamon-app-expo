@@ -19,13 +19,13 @@ import { TAB_BAR_HEIGHT } from '@/constants/layout';
 
 interface PremiumFABProps {
     icon: keyof typeof Ionicons.glyphMap;
-    /** Acción que ejecuta el botón; un icono solo no alcanza para lectores de pantalla. */
+
     accessibilityLabel: string;
     onPress: () => void;
     visible?: boolean;
-    /** Cuando la pantalla tiene una barra de tabs inferior, el FAB se eleva para no quedar oculto. */
+
     withTabBar?: boolean;
-    /** `true` cuando el botón está bloqueado (ej. caja cerrada). */
+
     disabled?: boolean;
 }
 
@@ -45,14 +45,13 @@ export const PremiumFAB = ({
         ? Math.max(insets.bottom, 16) + TAB_BAR_HEIGHT + 16
         : Math.max(insets.bottom, 16) + 16;
 
-    // Animación de entrada con bounce
-    const scale = useSharedValue(0);
+const scale = useSharedValue(0);
     const opacity = useSharedValue(0);
 
     useEffect(() => {
         if (visible) {
             if (reducedMotion) {
-                // Sin animación de entrada cuando el usuario prefiere movimiento reducido.
+
                 scale.value = 1;
                 opacity.value = 1;
             } else {
@@ -62,8 +61,7 @@ export const PremiumFAB = ({
         }
     }, [visible, scale, opacity, reducedMotion]);
 
-    // Pulso sutil continuo en modo oscuro (desactivado con reducedMotion)
-    const pulseScale = useSharedValue(1);
+const pulseScale = useSharedValue(1);
     useEffect(() => {
         if (isDark && !disabled && visible && !reducedMotion) {
             pulseScale.value = withRepeat(
@@ -79,8 +77,7 @@ export const PremiumFAB = ({
         }
     }, [isDark, disabled, visible, pulseScale, reducedMotion]);
 
-    // Shake animation cuando está disabled y se toca (desactivado con reducedMotion)
-    const shakeValue = useSharedValue(0);
+const shakeValue = useSharedValue(0);
     const triggerShake = () => {
         if (disabled && !reducedMotion) {
             shakeValue.value = withSequence(
@@ -112,7 +109,7 @@ export const PremiumFAB = ({
                         backgroundColor: accentColor,
                         bottom: bottomOffset,
                         opacity: disabled ? 0.5 : 1,
-                        // Sombra de apoyo + halo neón: el botón emite la luz del color.
+
                         boxShadow: disabled ? 'none' : `0 4px 10px rgba(0,0,0,0.35), ${accentGlow}`,
                     }]}
                     accessibilityRole="button"

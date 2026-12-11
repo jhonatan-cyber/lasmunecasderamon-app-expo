@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
 
-import ColacionesScreen from '@/components/screens/ColacionesScreen';
+import ColacionesScreen from '@/features/colaciones/screens/ColacionesScreen';
 import { useAuthStore } from '@/store/authStore';
 import { getHomeRouteByRole, isBarmanRole } from '@/utils/userRole';
 

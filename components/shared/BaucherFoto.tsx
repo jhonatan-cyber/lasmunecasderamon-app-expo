@@ -19,22 +19,14 @@ import {
 } from '@/utils/baucherImagen';
 
 interface BaucherFotoProps {
-  /** Ruta autenticada que sirve la foto, por ejemplo `/sales/<id>/baucher`. */
+
   endpoint: string;
-  /** Texto del visor: cliente, código o fecha de la operación. */
+
   descripcion?: string;
-  /** Versión reducida para listados (entradas, tarjetas). */
+
   compacto?: boolean;
 }
 
-/**
- * Foto del baucher de un pago con transferencia.
- *
- * El dashboard guarda el archivo y en la fila sólo queda el nombre, por eso acá
- * no hay lógica de negocio: un botón que abre la foto completa. La imagen se
- * pide recién al abrir el visor —las listas no descargan todas las fotos— y la
- * ruta exige sesión, así que se carga con el token de la app.
- */
 export function BaucherFoto({ endpoint, descripcion, compacto = false }: BaucherFotoProps) {
   const { accentColor, cardBg, textPrimary, textSecondary, borderColor, accentOnSurface} = useAccentColor();
   const [visible, setVisible] = useState(false);
@@ -42,8 +34,7 @@ export function BaucherFoto({ endpoint, descripcion, compacto = false }: Baucher
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /** La foto se pide recién al abrir el visor, no al montar cada fila. */
-  const cargar = useCallback(async () => {
+const cargar = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {

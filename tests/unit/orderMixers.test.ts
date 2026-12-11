@@ -63,9 +63,8 @@ describe("Bebidas del pedido", () => {
         false,
       ).map((item) => item.id),
     ).toEqual(["sprite", "cola-open"]);
-    // Cada corto se elige por unidad: los 350 ml abiertos alcanzan para un
-    // corto de 150 ml, aunque la línea tenga 3 unidades.
-    expect(
+
+expect(
       availableOrderMixers(
         bar,
         { ...product, shot_anfitriona: true, cantidad: 3 },

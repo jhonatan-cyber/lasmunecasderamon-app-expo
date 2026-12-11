@@ -10,7 +10,7 @@ import type { AcompanamientoBotellaItem } from '@/types/cart';
 interface BottleMixerRowProps {
   sabor: AcompanamientoBotellaItem;
   max: number;
-  /** Unidades que suma o resta cada toque; equivale a una unidad por botella. */
+
   step?: number;
   disabled?: boolean;
   stock: number;

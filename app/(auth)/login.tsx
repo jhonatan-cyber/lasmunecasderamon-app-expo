@@ -180,8 +180,7 @@ export default function LoginScreen() {
         </ImageBackground>
       )}
 
-      {/* Theme toggle: esquina superior derecha, fija sobre el fondo */}
-      <Pressable
+<Pressable
         accessibilityRole="button"
         accessibilityLabel={isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
         hitSlop={8}
@@ -204,8 +203,7 @@ export default function LoginScreen() {
         />
       </Pressable>
 
-      {/* Reusable Premium Alert Modal */}
-      <PremiumAlert
+<PremiumAlert
         visible={alertConfig.visible}
         title={alertConfig.title}
         message={alertConfig.message}
@@ -215,8 +213,7 @@ export default function LoginScreen() {
         showCancel={alertConfig.showCancel}
       />
 
-      {/* Reset Password Modal */}
-      <ResetPasswordModal
+<ResetPasswordModal
         visible={showResetPasswordModal}
         loading={loading}
         resetRun={resetRun}

@@ -2,11 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// This suite only sends GET/OPTIONS requests. It never creates financial records.
-const localEnv = readFileSync(
-  resolve(process.cwd(), ".env.development.local"),
-  "utf8",
-);
+const localEnv = readFileSync(resolve(process.cwd(), ".env"), "utf8");
 const configured = localEnv
   .match(/^EXPO_PUBLIC_API_BASE_URL=(.+)$/m)?.[1]
   ?.trim();

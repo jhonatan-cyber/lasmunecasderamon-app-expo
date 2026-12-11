@@ -10,7 +10,7 @@ vi.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) => <div>{`redirect:${href}`}</div>,
 }));
 
-vi.mock('@/components/screens/ColacionesScreen', () => ({
+vi.mock('@/features/colaciones/screens/ColacionesScreen', () => ({
   default: () => <div>colaciones-registro</div>,
 }));
 

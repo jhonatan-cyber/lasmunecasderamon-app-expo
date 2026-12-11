@@ -35,11 +35,8 @@ vi.mock("react-native", () => ({
 }));
 vi.mock("@expo/vector-icons/Ionicons", () => ({ default: () => null }));
 vi.mock("expo-image", () => ({ Image: () => null }));
-vi.mock("@/api/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/api/client")>();
-  return {
-    ...actual,
-    apiClientSafe: vi.fn(async (endpoint: string) => {
+const { apiSafe } = vi.hoisted(() => ({
+  apiSafe: vi.fn(async (endpoint: string) => {
       if (endpoint === "/hostesses") {
         return {
           success: true,
@@ -55,10 +52,15 @@ vi.mock("@/api/client", async (importOriginal) => {
           data: [{ id: "room-a", name: "Sala 1", status: 1 }],
         };
       }
-      return { success: true, data: [] };
-    }),
-  };
+    return { success: true, data: [] };
+  }),
+}));
+
+vi.mock("@/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/client")>();
+  return { ...actual, apiClientSafe: apiSafe };
 });
+vi.mock("@/api/client-safe", () => ({ apiClientSafe: apiSafe }));
 vi.mock("@/services/mirror", () => ({
   getMirror: () => ({
     readThroughDetailed: async (_key: string, fetcher: () => Promise<unknown>) => ({

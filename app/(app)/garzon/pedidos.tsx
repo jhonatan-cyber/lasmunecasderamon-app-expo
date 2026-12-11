@@ -1,5 +1,5 @@
 import React from 'react';
-import { PedidosCatalogScreen } from '@/components/garzon/pedidos/PedidosCatalogScreen';
+import { PedidosCatalogScreen } from '@/features/pedidos/screens/PedidosCatalogScreen';
 
 export default function PedidosScreen() {
   return <PedidosCatalogScreen role="garzon" />;

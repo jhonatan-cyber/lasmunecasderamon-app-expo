@@ -17,11 +17,6 @@ const excesoPorUnidad = (precio: unknown, tope: number): number => {
   return Number.isFinite(valor) ? Math.max(0, Math.round(valor) - tope) : 0;
 };
 
-/**
- * Exceso por unidad vendida sobre el tope de precio del acompañamiento
- * (`comisiones.tope_precio_acompañamiento`). Los cortos de anfitriona consumen
- * ml de la botella y no llevan recargo; `tope <= 0` desactiva la regla.
- */
 export function recargoAcompanamientoPorUnidad({
   tope,
   tipoVenta,
@@ -50,7 +45,6 @@ export function recargoAcompanamientoPorUnidad({
   );
 }
 
-/** Recargo por unidad del producto tal como se armó en el modal o el carrito. */
 export function recargoAcompanamientoDeProducto(
   producto:
     | {

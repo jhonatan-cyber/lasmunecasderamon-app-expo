@@ -65,9 +65,7 @@ export function PremiumLiquidationCard({
     setAlertConfig({ visible: true, title, message, type });
   };
 
-
-
-  const totalCalculated = useMemo(() => {
+const totalCalculated = useMemo(() => {
     return events.reduce((sum, eventItem) => {
       if (eventItem.estado !== undefined && eventItem.estado !== 1) return sum;
       const amount = Number(eventItem.amount) || 0;

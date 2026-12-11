@@ -9,18 +9,10 @@ import { Colors } from '@/constants/theme';
 import { FontSize, BorderRadius } from '@/constants/spacing';
 import { useAccentColor } from '@/hooks/useAccentColor';
 
-/**
- * Aviso del modo offline, compartido por garzón y cajero.
- *
- * Muestra un solo mensaje, el más importante de los cuatro casos —sin conexión
- * con trabajo guardado, sin conexión a secas, enviando, o trabajo que necesita
- * revisión— porque en la barra de una pantalla operativa no caben dos. Al
- * tocarlo se abre la pantalla de pendientes, que es donde se resuelve.
- */
 export interface OfflineStatusBannerProps {
-    /** Ruta de la pantalla de pendientes de este rol. */
+
     pendientesHref: Href;
-    /** Texto cuando no hay red y no hay nada en la cola. */
+
     offlineLabel?: string;
 }
 
@@ -35,12 +27,11 @@ export const OfflineStatusBanner: React.FC<OfflineStatusBannerProps> = ({
     if (!isOffline && pendingCount === 0) return null;
 
     const needsReview = failedCount > 0;
-    // Tonos oscurecidos para que el texto blanco pase AA, centralizados desde theme.ts.
-    const theme = Colors.light; // colores base para el banner
+
+    const theme = Colors.light;
     const backgroundColor = isOffline ? theme.error : needsReview ? theme.warning : theme.info;
 
-    // Glow neón en modo oscuro
-    const bannerNeonGlow = isDark ? {
+const bannerNeonGlow = isDark ? {
         shadowColor: backgroundColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.4,

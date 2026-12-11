@@ -15,11 +15,6 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResponsiveMetrics } from '@/hooks/useResponsiveMetrics';
 import { readableTextColor, withAlpha } from '@/utils/color';
 
-/**
- * `tile` es el cuadro vertical del dashboard (ícono en chip de color, título y
- * descripción debajo). `row` es la fila compacta que se usa cuando la tarjeta
- * acompaña a un bloque de datos y no a un menú de módulos.
- */
 export type DashboardCardVariant = 'tile' | 'row';
 
 export interface DashboardActionCardProps {
@@ -31,11 +26,11 @@ export interface DashboardActionCardProps {
   onPress: () => void;
   disabled?: boolean;
   variant?: DashboardCardVariant;
-  /** Contador que se muestra como pastilla. `0` o `undefined` la oculta. */
+
   badge?: number;
-  /** Cómo se anuncia el contador a lectores de pantalla. */
+
   badgeLabel?: string;
-  /** Módulo deshabilitado (caja cerrada): se dibuja atenuado y con candado. */
+
   bloqueado?: boolean;
 }
 
@@ -75,8 +70,7 @@ export const DashboardActionCard = ({
       ? `${title}: ${description}. ${badge} ${badgeLabel ?? 'pendientes'}`
       : `${title}: ${description}`;
 
-  // Animación de pulso del badge cuando hay contador
-  const badgeScale = useSharedValue(1);
+const badgeScale = useSharedValue(1);
   const triggerPulse = () => {
     if (reducedMotion) {
       return;
@@ -91,17 +85,12 @@ export const DashboardActionCard = ({
     transform: [{ scale: badgeScale.value }],
   }));
 
-  // Unificar maxFontSizeMultiplier a 1.5 en todos los textos
-
-  const iconSize = isTablet ? 30 : 24;
+const iconSize = isTablet ? 30 : 24;
   const titleSize = FontSize.sm;
   const descSize = FontSize.xs;
   const padding = isTablet ? 18 : 14;
-  // Cuando el tema de la app es negro, los íconos siempre son blancos tanto en
-  // modo claro como oscuro, sin importar el color individual de cada card.
-  // En estado bloqueado (caja cerrada), el ícono se atenúa con alpha para
-  // mantener coherencia visual con la variante tile.
-  const rowIconColor = disabled
+
+const rowIconColor = disabled
     ? textSecondary
     : bloqueado
       ? isBlackAccent
@@ -111,8 +100,7 @@ export const DashboardActionCard = ({
         ? accentText
         : color;
 
-  // Borde neón en modo oscuro: aplica a ambas variantes (tile y row).
-  const neonBorder = isDark && !disabled && !bloqueado
+const neonBorder = isDark && !disabled && !bloqueado
     ? {
         borderColor: color,
         shadowColor: color,
@@ -144,16 +132,15 @@ export const DashboardActionCard = ({
         ]}
       >
         <View style={styles.content}>
-          {/* Icon in top-left corner */}
+
           <Ionicons
             name={icon}
             size={isTablet ? 30 : 22}
             color={rowIconColor}
           />
 
-          {/* Text content */}
-          <View style={styles.textContainer}>
-            {/* Title as main element */}
+<View style={styles.textContainer}>
+
             <Text
               maxFontSizeMultiplier={1.5}
               numberOfLines={2}
@@ -168,8 +155,7 @@ export const DashboardActionCard = ({
               {title}
             </Text>
 
-            {/* Description below title */}
-            <Text
+<Text
               maxFontSizeMultiplier={1.5}
               numberOfLines={2}
               style={[
@@ -188,8 +174,7 @@ export const DashboardActionCard = ({
     );
   }
 
-  // Variante tile: chip de color arriba, título y descripción debajo.
-  const chipSize = isTablet ? 58 : 46;
+const chipSize = isTablet ? 58 : 46;
   const chipRadius = isTablet ? 18 : 14;
   const mutedColor = textSecondary;
   const chipBg = disabled
@@ -205,8 +190,7 @@ export const DashboardActionCard = ({
         ? withAlpha(readableTextColor(color), 0.45)
         : readableTextColor(color);
 
-  // Overlay de patrón diagonal para cards bloqueadas
-  const blockedPatternStyle = {
+const blockedPatternStyle = {
     position: 'absolute' as const,
     top: 0,
     left: 0,
@@ -219,8 +203,7 @@ export const DashboardActionCard = ({
     borderStyle: 'dashed' as const,
   };
 
-  // Chip mejorado con borde sutil y glow interno en modo oscuro
-  const chipBorder = {
+const chipBorder = {
     borderWidth: 1,
     borderColor: withAlpha(color, isDark ? 0.35 : 0.2),
   };
@@ -258,7 +241,7 @@ export const DashboardActionCard = ({
         },
       ]}
     >
-      {/* Overlay de patrón para cards bloqueadas */}
+
       {bloqueado && <View style={blockedPatternStyle} />}
       <View style={styles.tileHeader}>
         <View
@@ -278,9 +261,8 @@ export const DashboardActionCard = ({
         </View>
 
         {bloqueado ? (
-          // Bloqueado: solo el candado. El contador no se muestra: el módulo
-          // está cerrado y el número invites a tocarlo.
-          <Animated.View style={[styles.badge, styles.badgeBloqueado, { backgroundColor: surfaceMuted }, badgeAnimatedStyle]}>
+
+<Animated.View style={[styles.badge, styles.badgeBloqueado, { backgroundColor: surfaceMuted }, badgeAnimatedStyle]}>
             <Ionicons
               name="lock-closed"
               size={isTablet ? 13 : 11}

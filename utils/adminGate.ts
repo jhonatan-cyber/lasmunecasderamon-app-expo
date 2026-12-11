@@ -1,15 +1,11 @@
-/**
- * Rutas de la app reservadas a administradores.
- *
- * Un usuario sin rol admin que llegue por navegación manual (deep link,
- * historial, URL) es redirigido al inicio del cajero desde `cajero/_layout.tsx`.
- * La pantalla, además, vuelve a comprobar el rol al montarse: la ruta no se
- * limita a ocultar la entrada en la interfaz.
- */
+
+
 export const RUTAS_SOLO_ADMIN = new Set([
   'configuracion-asistencia',
   'asistencia-local',
   'compras',
+  'nueva-compra',
+  'reposicion',
   'pagos',
   'anticipos-admin',
 ]);

@@ -3,6 +3,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { useCartStore } from "@/store/cartStore";
 vi.mock("@/api/client", () => ({ apiClientSafe: vi.fn() }));
 
+vi.mock("@/api/client-safe", async () => ({
+  apiClientSafe: (await import("@/api/client")).apiClientSafe,
+}));
+
 afterEach(() => useCartStore.setState({ topeAcompanamiento: 0 }));
 
 const mockProduct = {
@@ -255,8 +259,7 @@ describe("cartStore", () => {
       ],
     } as any);
 
-    // 15000 + (8000 - 5000) × 2; el acompañamiento bajo el tope no suma.
-    expect(useCartStore.getState().getSubtotal()).toBe(21000);
+expect(useCartStore.getState().getSubtotal()).toBe(21000);
     expect(useCartStore.getState().getAcompanamientoRecargo()).toBe(6000);
     expect(useCartStore.getState().getTotal()).toBe(21000);
   });
@@ -358,7 +361,7 @@ it("preserva la soda y los ml en el pedido offline y exige seleccionarlos", () =
     .buildOrderPayload({ codigo: "ABC", meseroId: "u1" });
   expect(payload.success).toBe(true);
   if (!payload.success) throw new Error(payload.errors.join(", "));
-  // Cada corto viaja como una línea con su propia bebida y comisión.
+
   expect(payload.data.detalles).toHaveLength(2);
   expect(payload.data.detalles[0]).toMatchObject({
     productoId: "prod-1",

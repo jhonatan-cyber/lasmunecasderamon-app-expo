@@ -4,20 +4,6 @@ import { join, relative, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ts from 'typescript';
 
-/**
- * Test de contrato auto-verificativo: app (services, hooks, componentes y
- * pantallas) ↔ rutas REALES del dashboard.
- *
- *   1. extrae cada endpoint que la app pasa a `apiClientSafe(...)`/`apiClient(...)`,
- *      resolviendo literales, templates y variables locales simples;
- *   2. lee las rutas reales del dashboard (route.ts bajo app/api/);
- *   3. falla si la app llama a un endpoint que no existe, si usa un método HTTP
- *      que la ruta no exporta, o si todavía usa una URL retirada del catálogo
- *      `LEGACY_ROUTE_REDIRECTS` / `LEGACY_API_SEGMENTS`.
- *
- * Requiere el repo del dashboard como hermano de la app.
- */
-
 const APP_ROOT = dirname(dirname(dirname(dirname(fileURLToPath(import.meta.url)))));
 const CANDIDATES = [
   join(APP_ROOT, '..', 'lasmunecasderamon-dashboard'),
@@ -30,8 +16,7 @@ const LEGACY_FILE = DASHBOARD_ROOT
   ? join(DASHBOARD_ROOT, 'lib', 'constants', 'legacy-routes.ts')
   : null;
 
-/** Directorios de la app que pueden iniciar llamadas HTTP. */
-const SOURCE_ROOTS = ['services', 'hooks', 'components', 'app', 'context', 'store'];
+const SOURCE_ROOTS = ['services', 'features', 'hooks', 'components', 'app', 'context', 'store'];
 
 interface AppCall {
   path: string;
@@ -59,18 +44,14 @@ function templateText(node: ts.TemplateExpression): string {
   return raw;
 }
 
-/**
- * Normaliza el literal de un endpoint a una ruta limpia (`/accounts/<dyn>/stop`).
- * El `/api` inicial pertenece al cliente, no al literal.
- */
 function normalizeEndpoint(raw: string): string | null {
   const open = (raw.match(/\$\{/g) || []).length;
   const close = (raw.match(/\}/g) || []).length;
   if (open > close) {
-    // Template incompleto (backticks anidados): nos quedamos con el prefijo literal.
+
     raw = raw.split('${')[0];
   } else {
-    // `${id}` en posición de segmento → comodín; el resto (query params) → fuera.
+
     raw = raw.replace(/\$\{[^{}]*\}/g, (_m, off: number) =>
       raw[off - 1] === '/' ? '<dyn>' : ''
     );
@@ -109,7 +90,6 @@ function methodOf(call: ts.CallExpression): string {
   return method;
 }
 
-/** Resuelve literales, condicionales y variables locales simples de un endpoint. */
 function endpointLiterals(
   expression: ts.Expression | undefined,
   initializers: Map<string, ts.Expression[]>,
@@ -159,7 +139,6 @@ function endpointLiterals(
   return [];
 }
 
-/** Detecta funciones locales que solo reenvían un parámetro al cliente HTTP. */
 function forwardedParam(
   body: ts.ConciseBody | undefined,
   parameters: ts.NodeArray<ts.ParameterDeclaration>
@@ -305,7 +284,6 @@ function extractAppCalls(): AppCall[] {
   return calls;
 }
 
-// ── Rutas reales del dashboard ────────────────────────────────────────────────
 interface DashRoute {
   path: string;
   methods: string[];
@@ -352,7 +330,6 @@ function routeToRegex(routePath: string): RegExp {
   return new RegExp('^/' + re + '$');
 }
 
-// ── Catálogo de URLs retiradas del dashboard ──────────────────────────────────
 interface LegacyTables {
   routes: Map<string, string>;
   groups: Map<string, { nuevo: string; segmentos: Map<string, string> }>;
@@ -390,7 +367,6 @@ const LEGACY_ROUTE_KEYS = LEGACY
   ? [...LEGACY.routes.keys()].sort((a, b) => b.length - a.length)
   : [];
 
-/** Equivalente a `legacyRedirectTarget` del dashboard, sin importar su módulo. */
 function retiredTarget(pathname: string): string | null {
   if (!LEGACY) return null;
 
@@ -450,26 +426,42 @@ describe('API contract: app ↔ rutas reales del dashboard', () => {
       `No se encontró el repo del dashboard como hermano de la app. ` +
         `Busqué en: ${CANDIDATES.join(' | ')}`
     ).toBeTruthy();
+    expect(SOURCE_ROOTS, 'app: el walker debe inspeccionar features/').toContain('features');
     expect(
       dashRoutes.length,
       'dashboard: se esperaban >100 rutas app/api/**/route.ts'
     ).toBeGreaterThan(100);
     expect(
       uniqueCalls.length,
-      'app: se esperaban >40 endpoints distintos en services/hooks/components/app'
+      'app: se esperaban >40 endpoints distintos en services/features/hooks/components/app'
     ).toBeGreaterThan(40);
+
     expect(
-      uniqueCalls.filter((call) => call.file.startsWith('hooks/')).length,
-      'app: el walker no encontró llamadas en hooks/'
+      uniqueCalls.filter(
+        (call) =>
+          call.file.startsWith('hooks/') ||
+          call.file.startsWith('context/') ||
+          call.file.startsWith('store/')
+      ).length,
+      'app: los hooks, el contexto y los stores ya no deberían llamar a la API'
+    ).toBe(0);
+
+    expect(
+      uniqueCalls.filter((call) => call.file.startsWith('services/')).length,
+      'app: el walker no encontró llamadas en services/'
     ).toBeGreaterThan(0);
+    expect(
+      uniqueCalls.filter((call) => call.file.startsWith('features/')).length,
+      'app: las features deben delegar las llamadas API en services/'
+    ).toBe(0);
     expect(
       uniqueCalls.filter((call) => call.file.startsWith('components/')).length,
-      'app: el walker no encontró llamadas en components/'
-    ).toBeGreaterThan(0);
+      'app: los componentes ya no deberían llamar a la API directamente'
+    ).toBe(0);
     expect(
       uniqueCalls.filter((call) => call.file.startsWith('app/')).length,
-      'app: el walker no encontró llamadas en pantallas app/'
-    ).toBeGreaterThan(0);
+      'app: las pantallas ya no deberían llamar a la API directamente'
+    ).toBe(0);
     expect(LEGACY, `No se pudo leer el catálogo legacy en ${LEGACY_FILE}`).not.toBeNull();
     expect(LEGACY!.routes.size, 'dashboard: catálogo de URLs retiradas incompleto').toBeGreaterThan(
       40
@@ -492,7 +484,7 @@ describe('API contract: app ↔ rutas reales del dashboard', () => {
   it.skipIf(!API_DIR)('cada endpoint llamado por la app existe en el dashboard', () => {
     const faltantes = uniqueCalls
       .filter((call) => !patterns.some((pattern) => pattern.re.test(apiPath(call.path))))
-      // Las URLs retiradas tienen su propio test, con el destino recomendado.
+
       .filter((call) => retiredTarget(apiPath(call.path)) === null)
       .map((call) => `${call.path} (${call.file})`);
     expect(
@@ -504,9 +496,9 @@ describe('API contract: app ↔ rutas reales del dashboard', () => {
   it.skipIf(!API_DIR)('el método HTTP que la app envía existe en la ruta del dashboard', () => {
     const errores: string[] = [];
     for (const call of uniqueCalls) {
-      if (call.method === 'UNKNOWN') continue; // method dinámico: no verificable
+      if (call.method === 'UNKNOWN') continue;
       const hits = patterns.filter((pattern) => pattern.re.test(apiPath(call.path)));
-      if (!hits.length) continue; // lo cubre el test anterior
+      if (!hits.length) continue;
       if (!hits.some((hit) => hit.methods.includes(call.method))) {
         errores.push(
           `${call.method} ${apiPath(call.path)} (${call.file}) — la ruta existe solo con: ` +

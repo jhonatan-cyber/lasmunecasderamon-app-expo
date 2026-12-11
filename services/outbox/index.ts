@@ -24,11 +24,6 @@ let repository: OutboxRepository | null = null;
 let service: OutboxService | null = null;
 let initialized = false;
 
-/**
- * Cola de intenciones (singleton perezoso). Usa el mismo SQLite que el espejo
- * (la tabla `outbox` llega con la migración 2) y por eso asegura el esquema
- * antes de abrirla.
- */
 export function getOutbox(): OutboxService {
     if (!service) {
         if (initMirror() === null) {
@@ -44,15 +39,10 @@ export function getOutbox(): OutboxService {
     return service;
 }
 
-/** Repositorio crudo (tests y pantallas de diagnóstico). */
 export function getOutboxRepository(): OutboxRepository | null {
     return repository;
 }
 
-/**
- * Arranque: drena lo que quedó pendiente y vuelve a intentar cada vez que se
- * recupera la red. Nunca lanza: si SQLite no está disponible, la app sigue.
- */
 export function initOutbox(): void {
     if (initialized) return;
 
@@ -80,7 +70,6 @@ export function initOutbox(): void {
     }
 }
 
-/** Solo tests: reemplaza el singleton por un servicio inyectado. */
 export function setOutboxForTests(injected: OutboxService | null): void {
     service?.stop();
     service = injected;

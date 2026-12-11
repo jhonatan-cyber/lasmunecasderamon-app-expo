@@ -1,20 +1,13 @@
 import { vi } from 'vitest';
 
-
-
 import React, { useEffect, useRef } from 'react';
 
-// Los módulos de Expo asumen el entorno de React Native (`__DEV__`).
 (globalThis as Record<string, unknown>).__DEV__ = true;
 
-// Paquetes de Expo usados por cadenas de import transversales (api/base-url,
-// TimerContext/voice announcer): se mockean para no cargar el runtime nativo.
 vi.mock('expo-constants', () => ({
     default: { expoConfig: null, manifest: null, sessionId: 'test', installationId: 'test' },
 }));
-// Conectividad: el monitor unificado (services/connectivity) y la cola de
-// sincronización leen el estado de red al importarse. Los tests que necesiten
-// otro estado usan `handleNetworkState` del monitor.
+
 vi.mock('expo-network', () => ({
     getNetworkStateAsync: vi.fn(() =>
         Promise.resolve({ isConnected: true, isInternetReachable: true, type: 'WIFI' })
@@ -22,9 +15,7 @@ vi.mock('expo-network', () => ({
     addNetworkStateListener: vi.fn(() => ({ remove: vi.fn() })),
     NetworkStateType: { NONE: 'NONE', WIFI: 'WIFI', CELLULAR: 'CELLULAR' },
 }));
-// SQLite: el espejo y la cola de intenciones se testean con un driver real de
-// `node:sqlite` inyectado; acá solo hace falta que el módulo nativo no se cargue
-// (arrastra el runtime de desarrollo de Expo).
+
 vi.mock('expo-sqlite', () => ({
     openDatabaseSync: vi.fn(() => ({
         execSync: vi.fn(),
@@ -44,18 +35,20 @@ vi.mock('react-native-safe-area-context', () => ({
     SafeAreaProvider: ({ children }: { children: any }) => children,
     SafeAreaView: ({ children }: { children: any }) => children,
 }));
-// Varios hooks de pantalla (useCuentasScreen, useSolicitudes) leen
-// timers/serverOffset: en tests unitarios basta un contexto vacío.
+
 vi.mock('@/context/TimerContext', () => ({
     useTimer: vi.fn(() => ({ timers: [], serverOffset: 0, refreshTimers: vi.fn() })),
     useTimerActions: vi.fn(() => ({ refreshTimers: vi.fn() })),
     TimerProvider: ({ children }: { children: any }) => children,
 }));
 
+const sharedApiClientSafe = vi.hoisted(() =>
+    vi.fn(() => Promise.resolve({ success: true, data: [] })),
+);
 
 vi.mock('@/api/client', () => ({
     apiClient: vi.fn(),
-    apiClientSafe: vi.fn(() => Promise.resolve({ success: true, data: [] })),
+    apiClientSafe: sharedApiClientSafe,
     setTokenInMemory: vi.fn(),
     setUnauthorizedHandler: vi.fn(),
     setForbiddenHandler: vi.fn(),
@@ -65,6 +58,9 @@ vi.mock('@/api/client', () => ({
     refreshAccessToken: vi.fn(() => Promise.resolve(false)),
 }));
 
+vi.mock('@/api/client-safe', () => ({
+    apiClientSafe: sharedApiClientSafe,
+}));
 
 vi.mock('@/utils/logger', () => ({
     default: {
@@ -77,7 +73,6 @@ vi.mock('@/utils/logger', () => ({
     },
 }));
 
-
 vi.mock('@/utils/tokenStorage', () => ({
     TokenStorage: {
         saveToken: vi.fn(),
@@ -87,7 +82,6 @@ vi.mock('@/utils/tokenStorage', () => ({
         removeTokens: vi.fn(),
     },
 }));
-
 
 const asyncStorageStore: Record<string, string> = {};
 
@@ -109,13 +103,11 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     },
 }));
 
-
 vi.mock('expo-secure-store', () => ({
     setItemAsync: vi.fn(() => Promise.resolve()),
     getItemAsync: vi.fn(() => Promise.resolve(null)),
     deleteItemAsync: vi.fn(() => Promise.resolve()),
 }));
-
 
 vi.mock('expo-local-authentication', () => ({
     hasHardwareAsync: vi.fn(() => Promise.resolve(false)),
@@ -144,7 +136,6 @@ vi.mock('expo-router', () => ({
     useSegments: vi.fn(() => []),
 }));
 
-
 vi.mock('expo-haptics', () => ({
     impactAsync: vi.fn(() => Promise.resolve()),
     notificationAsync: vi.fn(() => Promise.resolve()),
@@ -153,15 +144,13 @@ vi.mock('expo-haptics', () => ({
     NotificationFeedbackType: { Success: 0, Warning: 1, Error: 2 },
 }));
 
-
 vi.mock('react-native', () => ({
     Platform: { OS: 'ios', select: vi.fn((obj: any) => obj?.ios ?? obj?.default) },
-    // DeviceEventEmitter reemplazado por eventBus (utils/eventBus)
+
     NativeModules: {},
     NativeEventEmitter: vi.fn(() => ({ addListener: vi.fn(), remove: vi.fn() })),
-    // Usados por hooks de pantalla (useClientes: Alert, useWindowDimensions;
-    // useAccentColor: useColorScheme) en tests unitarios.
-    Alert: { alert: vi.fn() },
+
+Alert: { alert: vi.fn() },
     AccessibilityInfo: {
         isReduceMotionEnabled: vi.fn(() => Promise.resolve(false)),
         addEventListener: vi.fn(() => ({ remove: vi.fn() })),
@@ -210,15 +199,10 @@ vi.mock('react-native', () => ({
     ActivityIndicator: () => null,
 }));
 
-
-// react-native-reanimated: su build ESM usa imports sin extensión y arranca el
-// runtime nativo, algo que no aporta nada en happy-dom. Los tests unitarios solo
-// necesitan que las animaciones no rompan el render.
 vi.mock('react-native-reanimated', () => {
     const passthrough = ({ children }: { children?: any }) => children ?? null;
-    // Propiedades encadenables (FadeIn.duration(300).delay(50)): toda propiedad
-    // es una función que devuelve el mismo objeto.
-    const chainable: any = new Proxy(function chainable() { }, {
+
+const chainable: any = new Proxy(function chainable() { }, {
         get: () => () => chainable,
         apply: () => chainable,
     });
@@ -279,7 +263,6 @@ vi.mock('react-native-reanimated', () => {
     };
 });
 
-
 vi.mock('@tanstack/react-query', () => ({
     useQuery: vi.fn(),
     useQueryClient: vi.fn(() => ({
@@ -291,9 +274,6 @@ vi.mock('@tanstack/react-query', () => ({
     QueryClientProvider: vi.fn(({ children }: { children: any }) => children),
 }));
 
-
-// expo-image arrastra el runtime de desarrollo de Expo (async-require/hmr):
-// se delega al `Image` del mock de react-native de cada test.
 vi.mock('expo-image', async () => {
     const reactNative = await import('react-native');
     return { Image: (reactNative as GlobalThisImageModule).Image };
@@ -310,5 +290,4 @@ vi.mock('expo-image-picker', () => ({
     launchImageLibraryAsync: vi.fn(() => Promise.resolve({ canceled: true })),
     MediaTypeOptions: { Images: 'Images' },
 }));
-
 

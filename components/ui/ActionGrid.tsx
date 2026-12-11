@@ -27,26 +27,23 @@ export interface ActionGridItem {
   onPress?: () => void;
   disabled?: boolean;
   bloqueoPorCaja?: boolean;
-  /** Contador que se muestra como pastilla sobre la tarjeta. */
+
   badge?: number;
-  /** Cómo se anuncia el contador a lectores de pantalla. */
+
   badgeLabel?: string;
-  /** Variante de la tarjeta; por defecto usa la del grid. */
+
   variant?: DashboardCardVariant;
 }
 
 export interface ActionGridProps {
   actions: ActionGridItem[];
-  /**
-   * `tile` (por defecto) dibuja el cuadro vertical del dashboard. `row` mantiene
-   * la fila compacta para los bloques que acompañan a otros datos.
-   */
-  variant?: DashboardCardVariant;
-  /** Fuerza el número de columnas; por defecto 2 en móvil y 3 en tablet/horizontal. */
+
+variant?: DashboardCardVariant;
+
   columns?: number;
-  /** Desactiva la animación de entrada escalonada. */
+
   disableEntranceAnimation?: boolean;
-  /** Layout bento: la primera card ocupa todo el ancho y las demás siguen el grid. */
+
   bentoLayout?: boolean;
 }
 
@@ -104,11 +101,6 @@ function AnimatedActionCard({ action, index, variant, reducedMotion, disableEntr
 const ROW_GAP = 12;
 const TOP_GAP = 15;
 
-/**
- * Tablero de acciones del dashboard: dos columnas en móvil y tres cuando hay
- * ancho de sobra (tablet o landscape), con tarjetas DashboardActionCard y
- * separación uniforme.
- */
 export const ActionGrid: React.FC<ActionGridProps> = ({
   actions,
   variant = 'tile',

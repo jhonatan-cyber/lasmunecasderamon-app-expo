@@ -8,7 +8,7 @@ export interface ScreenSkeletonProps {
   bg: string;
   gradientColors: string[];
   insets: { top: number };
-  /** `grid`: tarjetas sueltas; `list`: tarjetas con borde; `form`: etiqueta + campo. */
+
   variant?: 'grid' | 'list' | 'form';
   cardCount?: number;
   cardBg?: string;
@@ -16,7 +16,7 @@ export interface ScreenSkeletonProps {
   cardWidth?: number | string;
   cardHeight?: number;
   cardBorderRadius?: number;
-  /** Contenido interno de cada tarjeta en `variant="list"`. */
+
   cardContent?: 'detail' | 'simple';
   bodyPadding?: number;
   gap?: number;
@@ -27,15 +27,10 @@ export interface ScreenSkeletonProps {
   showTabs?: boolean;
   summaryHeight?: number;
   showHeader?: boolean;
-  /** Cabecera propia (p. ej. `PremiumHeader`) en vez del degradado por defecto. */
+
   headerSlot?: ReactNode;
 }
 
-/**
- * Skeleton de pantalla con header degradado y cuerpo repetitivo.
- * Reemplaza las copias casi idénticas de ventas, pedidos, solicitudes,
- * servicios, nueva venta y nuevo servicio.
- */
 export const ScreenSkeleton: React.FC<ScreenSkeletonProps> = ({
   bg,
   gradientColors,

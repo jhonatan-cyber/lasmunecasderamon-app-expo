@@ -30,8 +30,7 @@ export function AnimatedButton({
     const scale = useSharedValue(1);
     const opacity = useSharedValue(1);
 
-    // Opacidad reducida cuando el botón está deshabilitado
-    useEffect(() => {
+useEffect(() => {
         if (disabled) {
             opacity.value = withTiming(0.45, { duration: 150 });
         } else {
@@ -52,7 +51,7 @@ export function AnimatedButton({
             haptic.tap();
         }
         if (reducedMotion) {
-            // Sin escala cuando el usuario prefiere movimiento reducido.
+
             opacity.set(withTiming(0.85, { duration: 100 }));
         } else {
             scale.set(withSpring(scaleTo, { damping: 18, stiffness: 200 }));

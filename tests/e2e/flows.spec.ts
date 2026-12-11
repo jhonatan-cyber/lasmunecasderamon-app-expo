@@ -35,9 +35,6 @@ const cliente = {
   saldo: 50000,
 }
 
-// Forma de `/products?for_sale=1`: el buscador arma el nombre con
-// `producto_nombre` + `presentacion_nombre` y el precio con `precio_venta`
-// (ver `mapForSaleProduct`). Se conservan los alias viejos por comodidad.
 const product = {
   id: 'pres-1',
   id_producto: 'p1',
@@ -60,9 +57,8 @@ const category = {
   id: '10',
   name: 'Bebidas',
   total_products: 1,
-  // La pantalla solo muestra categorías activas con productos (mismo filtro
-  // que `filterSaleCategories`): sin `status` la categoría no llegaba al DOM.
-  status: 1,
+
+status: 1,
 }
 
 async function mockAllApi(page: Page) {

@@ -1,4 +1,4 @@
-import { apiClientSafe } from "@/api/client";
+import { productsService } from "@/services";
 import logger from "@/utils/logger";
 import type { Habitacion, Anfitriona, Cliente, Producto, Categoria, CartItem } from "@lasmunecasderamon/types";
 import { showToast, isChampagneProduct, getHostessLimit, buildCommissionPreview, buildConsumptionsPayload, isExpensiveDrink, setExpensiveDrinkThreshold, setSaleServiceLevels, isSimpleSaleProduct, roomRequiredForSalePrice, getCardSplit, setCardSplit, getIvaDecimal, getIvaPercent, setIvaRate, MENSAJE_CHAMPAGNE_SIN_CONFIGURAR, faltaConfiguracionChampagne } from "./cuentaUtils";
@@ -6,20 +6,13 @@ import { showToast, isChampagneProduct, getHostessLimit, buildCommissionPreview,
 export { showToast, isChampagneProduct, getHostessLimit, buildCommissionPreview, buildConsumptionsPayload, isExpensiveDrink, setExpensiveDrinkThreshold, setSaleServiceLevels, isSimpleSaleProduct, roomRequiredForSalePrice, getCardSplit, setCardSplit, getIvaDecimal, getIvaPercent, setIvaRate, MENSAJE_CHAMPAGNE_SIN_CONFIGURAR, faltaConfiguracionChampagne };
 export type { CuentaUpdateDetalle, CuentaUpdatePayload } from "./cuentaUtils";
 
-// Alias para backward compat — getChampagneLimit == getHostessLimit
 export const getChampagneLimit = getHostessLimit;
 
-
-
-/** Generic API response shape */
 interface ApiListResponse<T> {
   success: boolean;
   data: T[];
 }
 
-/**
- * Normalizes a raw room object from the API into a consistent Habitacion shape.
- */
 export const normalizeRoom = (room: Record<string, unknown>): Habitacion => ({
   id: (room.id_habitacion ?? room.id ?? 0) as number | string,
   id_habitacion: room.id_habitacion as number | string | undefined,
@@ -30,9 +23,6 @@ export const normalizeRoom = (room: Record<string, unknown>): Habitacion => ({
   comision_anfitriona: Number(room.comision_anfitriona ?? 0),
 });
 
-/**
- * Normalizes clients from API response (handles both array and { success, data } shapes).
- */
 export const normalizeClients = (clientsRes: unknown): Cliente[] => {
   if (Array.isArray(clientsRes)) return clientsRes as Cliente[];
   const res = clientsRes as Partial<ApiListResponse<Cliente>> | undefined;
@@ -40,20 +30,12 @@ export const normalizeClients = (clientsRes: unknown): Cliente[] => {
   return [];
 };
 
-/**
- * Convierte el estado de servicio a número sin inventar un valor.
- * Si el backend omite el campo se conserva `undefined`: asumir 0 (= libre)
- * haría pasar por disponible a una anfitriona que sí está ocupada.
- */
 const toEstadoServicio = (value: unknown): number | undefined => {
   if (value === undefined || value === null || value === "") return undefined;
   const parsed = Number(value);
   return Number.isNaN(parsed) ? undefined : parsed;
 };
 
-/**
- * Normalizes a raw hostess/anfitriona object from the API into a consistent Anfitriona shape.
- */
 export const normalizeAnfitriona = (hostess: Record<string, unknown>): Anfitriona => {
   const rawId = hostess.id_usuario ?? hostess.id ?? 0;
   return {
@@ -68,35 +50,23 @@ export const normalizeAnfitriona = (hostess: Record<string, unknown>): Anfitrion
   };
 };
 
-/**
- * Normalizes anfitrionas from API response.
- */
 export const normalizeAnfitrionas = (res: unknown): Anfitriona[] => {
   if (Array.isArray(res)) return (res as any[]).map(normalizeAnfitriona);
   const r = res as Partial<ApiListResponse<Anfitriona>> | undefined;
   return r?.success ? (r.data || []).map(h => normalizeAnfitriona(h as any)) : [];
 };
 
-/**
- * Deduplicates an array by a given key.
- */
-export const deduplicate = <T extends Record<string, unknown> | Anfitriona | Cliente>(arr: T[], idKey: string): T[] => {
+export const deduplicate = <T>(arr: T[], idKey: string): T[] => {
   const seen = new Set<string>();
-  return arr.filter((item: any) => {
-    const id = String(item[idKey] || item.id || "");
+  return arr.filter((item) => {
+    const record = item as Record<string, unknown>;
+    const id = String(record[idKey] || record.id || "");
     if (seen.has(id)) return false;
     seen.add(id);
     return true;
   });
 };
 
-/**
- * Normaliza una fila de `GET /products?for_sale=1` al shape del carro
- * (espejo de `mapForSaleToCartItem` del dashboard): id = presentación,
- * nombre = producto + presentación, precio = `precio_venta`, comisión 0 en
- * venta simple (≤ umbral `umbral_simple_hasta`, default 10000) y stock en el
- * bar para el tope de cantidad.
- */
 export const mapForSaleProduct = (raw: any) => {
   const presentacionId = String(raw?.presentacion_id ?? "");
   const productoId = String(raw?.producto_id ?? raw?.id_producto ?? "");
@@ -124,18 +94,11 @@ export const mapForSaleProduct = (raw: any) => {
   };
 };
 
-/** Defensa del cliente: el catálogo de venta nunca debe mostrar presentaciones agotadas. */
 export const filterForSaleProducts = (products: any[]): any[] =>
   (Array.isArray(products) ? products : []).filter(
     product => Number(product?.stock_bar ?? 0) > 0,
   );
 
-/**
- * Etiqueta de la botella abierta de una presentación (espejo del buscador rápido
- * del dashboard): ml que quedan en el bar y shots aproximados, con el ml por shot
- * propio del producto o el global de Configuraciones (`bar.shot_ml`). Devuelve
- * `null` cuando no hay botella abierta, para no pintar la línea.
- */
 export const formatBotellaAbierta = (
   mlAbierta: number | null | undefined,
   mlShot: number | null | undefined,
@@ -149,12 +112,6 @@ export const formatBotellaAbierta = (
     : `Botella abierta: ${ml} ml`;
 };
 
-/**
- * Opens a category modal and fetches its products.
- * `forSale` usa el catálogo de venta del bar (presentaciones con stock real,
- * el mismo endpoint que el dashboard); sin él se conserva el catálogo admin
- * que usan los flujos de cuentas.
- */
 export const openCategory = async (
   cat: Categoria,
   dispatch: React.Dispatch<any>,
@@ -163,10 +120,9 @@ export const openCategory = async (
   dispatch({ type: "SET_MODAL_LOADING", payload: true });
   dispatch({ type: "SET_MODAL_VISIBLE", modal: "category", visible: true });
   try {
-    const res = await apiClientSafe(
-      options?.forSale
-        ? `/products?for_sale=1&category_id=${cat.id}`
-        : `/products?category_id=${cat.id}`,
+    const res = await productsService.byCategory<any>(
+      cat.id,
+      !!options?.forSale,
     );
     if (res.success) {
       const data = (res.data as any[]) || [];
@@ -190,10 +146,6 @@ export const openCategory = async (
   }
 };
 
-/**
- * Adds a product to the cart, handling hostess name resolution, quantity accumulation,
- * and champagne detection.
- */
 export const addProductToCartUtils = (
   prod: Producto,
   cart: CartItem[],

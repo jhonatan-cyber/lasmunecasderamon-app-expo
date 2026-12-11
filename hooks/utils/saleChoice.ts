@@ -2,9 +2,7 @@ import {
   preciosCortoAnfitriona,
   esCortoAnfitriona,
 } from "./hostessShortPrices";
-// Qué formas de venta ofrece una presentación del bar y qué precio y comisión lleva cada
-// una. Lo comparten el modal de productos (venta por categoría) y el buscador rápido: antes
-// cada uno resolvía la regla por su cuenta, y el buscador se quedaba solo con la botella.
+
 import type { SaleOption, SaleType } from "@/types/sale-options";
 export type { SaleOption } from "@/types/sale-options";
 export function parseOpcionesVenta(raw: unknown): SaleOption[] {
@@ -20,17 +18,12 @@ export function parseOpcionesVenta(raw: unknown): SaleOption[] {
   return [];
 }
 
-/** Forma de venta elegida: botella entera o shot, a precio de cliente o de anfitriona. */
 export type SaleChoice =
   SaleType | "botella_sin_anfitriona" | "shot_anfitriona" | `shot_anfitriona:${number}`;
 
 export const esBotella = (value: string) =>
   value === "botella" || value === "botella_sin_anfitriona";
 
-/**
- * 'Botella · 2 gaseosas' solo si la botella lleva acompañamiento; con 0
- * unidades —o sin acompañamiento configurado— la etiqueta es solo 'Botella'.
- */
 function nombreBotella(
   acompanamiento?: SaleOption["acompanamiento"],
 ): string {
@@ -46,7 +39,7 @@ function nombreBotella(
 
 export interface OpcionVentaProducto {
   value: SaleChoice;
-  /** Nombre sin precio: 'Botella', 'Shot' (o 'Shot cliente') y 'Shot anfitriona'. */
+
   nombre: string;
   precio: number;
   comision: number;
@@ -55,34 +48,28 @@ export interface OpcionVentaProducto {
 
 export interface VentaProductoResuelta {
   opciones: OpcionVentaProducto[];
-  /** La presentación tiene precio de shot: se puede vender por ml. */
+
   tieneShot: boolean;
-  /** Hay precio de anfitriona: quien vende elige a quién le cobra el shot. */
+
   tieneShotAnfitriona: boolean;
-  /** Elección normalizada contra lo que el producto realmente ofrece. */
+
   tipoVenta: SaleChoice;
   esShot: boolean;
   precio: number;
   comision: number;
-  /** Precio y comisión de la botella entera (la regla de anfitriona mira este precio). */
+
   precioBotella: number;
   comisionBotella: number;
-  /** Tope de unidades: el shot sale de la botella abierta, así que no gasta botellas. */
+
   maxCantidad: number;
 }
 
-/**
- * Resuelve las opciones de venta de una presentación. `eleccion` es lo que eligió quien
- * vende; si el producto no ofrece esa forma (sin precio de anfitriona, sin shot), cae a la
- * más parecida en vez de romper.
- */
 export function resolverVentaProducto(
   producto: any,
   eleccion?: SaleChoice,
 ): VentaProductoResuelta {
-  // `opciones_venta` puede venir como array o como el JSON que guarda
-  // Configuraciones; sin parsear, el selector desaparecería del todo.
-  const opcionesVenta: SaleOption[] =
+
+const opcionesVenta: SaleOption[] =
     parseOpcionesVenta(producto?.opciones_venta) ?? [];
   const opcionShot = opcionesVenta.find((opcion) => opcion.tipo === "shot");
   const opcionBotella = opcionesVenta.find(
@@ -181,7 +168,6 @@ export function resolverVentaProducto(
   };
 }
 
-/** Etiqueta corta de una línea del carrito para saber cómo se vendió. */
 export function etiquetaTipoVenta(item: {
   tipo_venta?: string;
   shot_anfitriona?: boolean;
@@ -190,11 +176,6 @@ export function etiquetaTipoVenta(item: {
   return item?.shot_anfitriona ? "Corto anfitriona" : "Corto cliente";
 }
 
-/**
- * Etiqueta de una opción en listados de traspaso: la botella con anfitriona
- * se nombra así cuando la misma presentación también ofrece la botella sin
- * anfitriona, para que ambas se distingan.
- */
 export function etiquetaOpcionVenta(
   opcion: OpcionVentaProducto,
   opciones: OpcionVentaProducto[],
@@ -211,12 +192,6 @@ export interface PrecioOpcionVenta {
   comision: number;
 }
 
-/**
- * Precios de un traspaso tal como quedaron configurados, una fila por forma de
- * venta: botella con/sin anfitriona y corto de cliente o de anfitriona. El
- * historial no debe mostrar un "$0" de comisión ni esconder un precio solo
- * porque el movimiento guarda uno de los dos.
- */
 export function preciosOpcionesVenta(raw: unknown): PrecioOpcionVenta[] {
   const filas: PrecioOpcionVenta[] = [];
   for (const option of parseOpcionesVenta(raw)) {

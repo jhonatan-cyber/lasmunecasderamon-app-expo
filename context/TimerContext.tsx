@@ -18,17 +18,11 @@ import { useTimerVoiceAnnouncer } from '@/context/hooks/useTimerVoiceAnnouncer';
 
 const TimerContext = createContext<TimerContextType | undefined>(undefined);
 
-/**
- * Acciones estables (no cambian con el tick de 1s): quien solo necesita
- * `refreshTimers` usa `useTimerActions()` y NO re-renderiza cada segundo.
- */
 interface TimerActionsContextType {
   refreshTimers: () => Promise<void>;
 }
 
 const TimerActionsContext = createContext<TimerActionsContextType | undefined>(undefined);
-
-
 
 export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -49,8 +43,7 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({
     timersRef,
   });
 
-  // SSE event handling — delegated to the extracted hook
-  const { syncTimersRef } = useSSETimerHandler({
+const { syncTimersRef } = useSSETimerHandler({
     fetchActiveTimers,
     serverOffset,
     setTimers,
@@ -66,8 +59,7 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({
     (timer) => timer.isActive && !timer.isPaused && timer.estado !== 3,
   );
 
-  // Voice announcements and overdue detection (5s polling) — delegated to extracted hook
-  useTimerVoiceAnnouncer({
+useTimerVoiceAnnouncer({
     timersRef,
     serverOffset,
     user,
@@ -76,10 +68,9 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({
     hasActiveTimers,
   });
 
-  // Initial fetch solo con sesión (antes fetcheaba pre-login y cosechaba 401).
-  useEffect(() => {
+useEffect(() => {
     if (!user?.id) {
-      // Diferido un tick: setState síncrono en el efecto dispara renders en cascada.
+
       const timeout = setTimeout(() => setLoading(false), 0);
       return () => clearTimeout(timeout);
     }
@@ -94,8 +85,7 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({
     setExpiredTimer(null);
   }, []);
 
-  // Los valores de datos solo cambian al sincronizar timers.
-  const dataValue = useMemo(
+const dataValue = useMemo(
     () => ({ timers, serverOffset, loading }),
     [timers, serverOffset, loading],
   );
@@ -119,7 +109,6 @@ export const TimerProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 };
 
-// Re-exported for backward compatibility — consumers import Timer from @/context/TimerContext
 export type { Timer } from '@/context/types';
 
 export const useTimer = () => {
@@ -130,10 +119,6 @@ export const useTimer = () => {
   return context;
 };
 
-/**
- * Solo acciones (estable): para pantallas/hooks que disparan `refreshTimers`
- * pero no muestran el countdown.
- */
 export const useTimerActions = () => {
   const context = useContext(TimerActionsContext);
   if (context === undefined) {

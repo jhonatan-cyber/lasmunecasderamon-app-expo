@@ -11,7 +11,7 @@ interface ShortMixerRowProps {
     shot_anfitriona?: boolean;
     acompanamiento_corto?: ShortMixer;
   };
-  /** Número del corto cuando la línea se configura por unidad. */
+
   unidad?: number;
   loading: boolean;
   disabled?: boolean;

@@ -6,12 +6,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAccentColor } from '@/hooks/useAccentColor';
 
-/**
- * Aviso de caja cerrada (espejo de `CajaStatusCheck` del dashboard): explica
- * el bloqueo y ofrece ir a abrir caja. El envío queda deshabilitado por
- * `cajaAbierta === false` en la pantalla (antes esto se avisaba con un toast
- * efímero, que se perdía al scrollear).
- */
 export const CajaClosedBanner: React.FC = () => {
   const { accentColor, accentBg, accentBorder, accentOnSurface } = useAccentColor();
   const router = useRouter();

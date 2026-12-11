@@ -77,8 +77,7 @@ export default function useLogin() {
         return () => clearTimeout(timer);
     }, [checkBiometrics]);
 
-
-    const [alertConfig, setAlertConfig] = useState<AlertConfig>({
+const [alertConfig, setAlertConfig] = useState<AlertConfig>({
         visible: false, title: '', message: '', type: 'info'
     });
 
@@ -165,10 +164,8 @@ export default function useLogin() {
                         text2: 'Tu asistencia ha sido registrada automáticamente',
                     });
                 }
-                // Navegar directamente a la ruta del rol para evitar la doble
-                // redirección (router.replace('/') → index.tsx → Redirect) que
-                // causa recarga visual en nativo.
-                const homeRoute = getHomeRouteByRole(useAuthStore.getState().user) ?? '/(auth)/login';
+
+const homeRoute = getHomeRouteByRole(useAuthStore.getState().user) ?? '/(auth)/login';
                 if (isBiometricSupported && !isBiometricEnabled) {
                     showAlert(
                         'Acceso Biométrico',

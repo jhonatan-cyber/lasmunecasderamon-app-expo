@@ -3,7 +3,6 @@ import { httpDetailsOf } from '@/api/errors';
 import type { Reconciliation } from './service';
 import type { OutboxIntent } from './types';
 
-/** Consulta de lectura: nunca repite una operación cuyo resultado sea incierto. */
 export async function reconcileIntent(intent: OutboxIntent): Promise<Reconciliation> {
     try {
         const result = await apiClientSafe(`/sync-operations?id=${encodeURIComponent(intent.id)}`, { retries: 0 });
@@ -14,9 +13,8 @@ export async function reconcileIntent(intent: OutboxIntent): Promise<Reconciliat
         }
         return data;
     } catch (error) {
-        // Compatibilidad mientras se publica el backend nuevo: reenviar conserva
-        // siempre la misma clave y el servidor existente deduplica la escritura.
-        if (httpDetailsOf(error)?.status === 404) return { state: 'not_found' };
+
+if (httpDetailsOf(error)?.status === 404) return { state: 'not_found' };
         throw error;
     }
 }

@@ -12,10 +12,10 @@ export interface CardHeaderProps {
   date?: string;
   statusColor: string;
   statusText: string;
-  /** Fondo/Texto de la píldora; por defecto deriva de `statusColor`. */
+
   statusBgColor?: string;
   statusTextColor?: string;
-  /** Contenido opcional sobre la esquina del badge (p. ej. chevron de colapso). */
+
   badgeAccessory?: React.ReactNode;
   accentColor: string;
   textColor: string;
@@ -23,10 +23,6 @@ export interface CardHeaderProps {
   formatDateTime?: (dateStr?: string) => string;
 }
 
-/**
- * Reusable card header with icon, title, subtitle, date, and status badge.
- * Unifies CuentaCardHeader and ServiceCardHeader which share the same layout.
- */
 export const CardHeader: React.FC<CardHeaderProps> = ({
   icon,
   title,
@@ -44,8 +40,7 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
 }) => {
   const { isDark, cardBg } = useAccentColor();
 
-  // Glow neón en iconBox en modo oscuro
-  const iconBoxNeon = isDark ? {
+const iconBoxNeon = isDark ? {
     shadowColor: accentColor,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.4,
@@ -53,8 +48,7 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
     elevation: 3,
   } : {};
 
-  // Glow neón en statusBadge en modo oscuro
-  const statusBadgeNeon = isDark ? {
+const statusBadgeNeon = isDark ? {
     shadowColor: statusColor,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.3,

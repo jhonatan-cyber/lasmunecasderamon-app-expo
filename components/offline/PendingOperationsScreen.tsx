@@ -39,7 +39,6 @@ export interface PendingOperationsScreenProps {
     onBack: () => void;
 }
 
-
 export const PendingOperationsScreen: React.FC<PendingOperationsScreenProps> = ({
     title,
     createsWorkOffline = true,

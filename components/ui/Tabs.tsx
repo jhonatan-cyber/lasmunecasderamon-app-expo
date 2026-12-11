@@ -20,7 +20,6 @@ import { FontFamily } from '@/constants/fonts';
 import { BorderRadius, FontSize, MIN_TOUCH_TARGET } from '@/constants/spacing';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
-/** Alto visual del pill; el área táctil se completa con hitSlop hasta 44. */
 export const PILL_HEIGHT = 32;
 export const PILL_TEXT_SIZE = 12;
 const PILL_HIT_SLOP = Math.ceil((MIN_TOUCH_TARGET - PILL_HEIGHT) / 2);
@@ -30,7 +29,7 @@ export type TabItem<T extends string> = {
   label: string;
   icon?: React.ComponentProps<typeof Ionicons>['name'];
   count?: number;
-  /** `true` cuando el tab está bloqueado (ej. caja cerrada). */
+
   bloqueado?: boolean;
 };
 
@@ -42,21 +41,19 @@ type TabsProps<T extends string> = {
   cardBg: string;
   textSecondary: string;
   borderColor: string;
-  /** Text color on active tab; defaults to readable color over accentColor */
+
   accentText?: string;
-  /** `segmented` = tabs principales; `pills` = filtros de estado */
+
   variant?: 'segmented' | 'pills';
-  /**
-   * `false` disables the horizontal slide. By default tabs keep their natural
-   * width and only slide when they don't fit; if they fit, they stretch evenly
-   * like the Asistencia tabs.
-   */
-  scrollable?: boolean;
-  /** Center the tabs and let them wrap into extra rows instead of sliding */
+
+  size?: 'md' | 'lg';
+
+scrollable?: boolean;
+
   wrap?: boolean;
-  /** Optional content rendered before the first tab (e.g. a date filter) */
+
   leadingChildren?: ReactNode;
-  /** Custom accessibility label, e.g. "Ron, 3 productos" */
+
   getAccessibilityLabel?: (tab: TabItem<T>) => string;
   isTablet?: boolean;
   isDark?: boolean;
@@ -79,6 +76,7 @@ export function Tabs<T extends string>({
   borderColor,
   accentText,
   variant = 'segmented',
+  size = 'md',
   scrollable,
   wrap = false,
   leadingChildren,
@@ -89,12 +87,12 @@ export function Tabs<T extends string>({
 }: TabsProps<T>) {
   const activeTextColor = accentText ?? readableTextColor(accentColor);
   const isPills = variant === 'pills';
+  const large = isPills && size === 'lg';
   const adaptive = scrollable !== false;
   const reducedMotion = useReducedMotion();
   const gap = isTablet ? 10 : 8;
 
-  // Micro-animación de scale para cada tab: el activo escala ligeramente
-  // eslint-disable-next-line react-hooks/rules-of-hooks
+// eslint-disable-next-line react-hooks/rules-of-hooks
   const tabScales = tabs.map(() => useSharedValue(1));
   useEffect(() => {
     tabs.forEach((_, i) => {
@@ -115,6 +113,7 @@ export function Tabs<T extends string>({
     isActive: boolean;
     activeTextColor: string;
     isPills: boolean;
+    large: boolean;
     isBloqueado: boolean;
     isDark: boolean;
     accentColor: string;
@@ -133,6 +132,7 @@ export function Tabs<T extends string>({
     isActive,
     activeTextColor,
     isPills,
+    large,
     isBloqueado,
     isDark,
     accentColor,
@@ -183,6 +183,7 @@ export function Tabs<T extends string>({
             isPills ? styles.pill : styles.segment,
             stretches ? styles.tabStretch : styles.tabNatural,
             isTablet && (isPills ? styles.pillTablet : styles.segmentTablet),
+            large && styles.pillLarge,
             {
               backgroundColor: isActive ? accentColor : cardBg,
               borderColor: isActive ? accentColor : borderColor,
@@ -194,13 +195,13 @@ export function Tabs<T extends string>({
           {isBloqueado ? (
             <Ionicons
               name="lock-closed"
-              size={isPills ? 14 : (isTablet ? 20 : 18)}
+              size={isPills ? (large ? 16 : 14) : (isTablet ? 20 : 18)}
               color={isActive ? activeTextColor : textSecondary}
             />
           ) : tab.icon ? (
             <Ionicons
               name={tab.icon}
-              size={isPills ? 14 : (isTablet ? 20 : 18)}
+              size={isPills ? (large ? 16 : 14) : (isTablet ? 20 : 18)}
               color={isActive ? activeTextColor : textSecondary}
             />
           ) : null}
@@ -209,6 +210,7 @@ export function Tabs<T extends string>({
             style={[
               isPills ? styles.pillText : styles.segmentText,
               isTablet && !isPills && styles.segmentTextTablet,
+              large && styles.pillTextLarge,
               { color: isActive ? activeTextColor : textSecondary },
             ]}
           >
@@ -256,6 +258,7 @@ export function Tabs<T extends string>({
         isActive={isActive}
         activeTextColor={activeTextColor}
         isPills={isPills}
+        large={large}
         isBloqueado={tab.bloqueado === true}
         isDark={isDark}
         accentColor={accentColor}
@@ -455,9 +458,19 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
+  pillLarge: {
+    minWidth: 92,
+    minHeight: 40,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    gap: 6,
+  },
   pillText: {
     fontSize: FontSize.xs,
     fontFamily: FontFamily.semibold,
+  },
+  pillTextLarge: {
+    fontSize: FontSize.sm,
   },
   segmentTextTablet: {
     fontSize: FontSize.sm,

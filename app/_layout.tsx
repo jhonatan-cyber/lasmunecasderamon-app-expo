@@ -97,9 +97,8 @@ const MIRROR_STORAGE_TIMEOUT_MS = 3000;
 export default function RootLayout() {
   const [storageReady, setStorageReady] = useState(false);
   const fontsReady = useAppFonts();
-  // La pantalla de carga usa la misma paleta que el resto de la app, así que
-  // también se tiñe con el acento del usuario.
-  const loadingTheme = useAccentColor();
+
+const loadingTheme = useAccentColor();
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (status) => {
       focusManager.setFocused(status === "active");

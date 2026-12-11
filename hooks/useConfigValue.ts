@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiClientSafe } from '@/api/client';
+import { obtenerConfiguracionesRaw } from '@/services';
 
 const configCache: Record<string, string | number | boolean> = {};
 let cacheLoaded = false;
@@ -7,9 +7,9 @@ let cacheLoaded = false;
 async function ensureConfigs() {
   if (cacheLoaded) return;
   try {
-    const res = await apiClientSafe<Record<string, Record<string, string | number | boolean>>>(
-      '/configurations'
-    );
+    const res = await obtenerConfiguracionesRaw<
+      Record<string, Record<string, string | number | boolean>>
+    >();
     if (res && res.success && res.data) {
       for (const category of Object.keys(res.data)) {
         for (const key of Object.keys(res.data[category])) {
@@ -19,7 +19,7 @@ async function ensureConfigs() {
       cacheLoaded = true;
     }
   } catch {
-    // keep defaults
+
   }
 }
 

@@ -7,7 +7,7 @@ import {
   fetchVentaDetail,
   finalizarVenta,
   enviarSolicitudAnulacion
-} from '@/services/ventasService';
+} from '@/services/ventas';
 
 vi.mock('@/api/client-safe', () => ({
   apiClientSafe: vi.fn(() => Promise.resolve({ success: true, data: null })),

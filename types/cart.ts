@@ -3,9 +3,9 @@ export interface AcompanamientoBotellaItem {
   unidades: number;
   nombre?: string;
   foto?: string;
-  /** Precio unitario de esta presentación de acompañamiento (del catálogo de productos). */
+
   precio?: number;
-  /** ML de la botella de esta presentación de acompañamiento. */
+
   ml_botella?: number;
 }
 
@@ -19,7 +19,7 @@ export interface AcompanamientoCorto {
   ml_por_corto?: number;
   nombre?: string;
   foto?: string;
-  /** Precio unitario de la bebida elegida (del catálogo de productos). */
+
   precio?: number;
 }
 
@@ -57,12 +57,8 @@ export interface CartItem {
   quantity: number;
   selectedHostesses: (string | number)[];
   selectedRoom: string | null;
-  /**
-   * Bebida elegida para cada unidad de corto. El dashboard permite una bebida
-   * distinta por corto; al separar el pedido cada unidad toma su propio mixer.
-   * Ausente en items antiguos: se usa `product.acompanamiento_corto` para todas.
-   */
-  shortMixers?: (AcompanamientoCorto | undefined)[];
+
+shortMixers?: (AcompanamientoCorto | undefined)[];
 }
 
 export type { MetodoPagoPedido } from './payment';

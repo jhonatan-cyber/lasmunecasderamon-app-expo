@@ -6,14 +6,12 @@ import { OpaqueColorValue, type StyleProp, type TextStyle } from 'react-native';
 
 type IconSymbolName = keyof typeof MAPPING;
 
-
 const MAPPING = {
   'house.fill': 'home',
   'paperplane.fill': 'paper-plane',
   'chevron.left.forwardslash.chevron.right': 'code-slash',
   'chevron.right': 'chevron-forward',
 } as const;
-
 
 export function IconSymbol({
   name,

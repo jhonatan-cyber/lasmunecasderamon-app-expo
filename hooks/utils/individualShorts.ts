@@ -1,4 +1,4 @@
-/** Each short has its own mixer and hostess assignment. */
+
 export function individualShorts<
   T extends {
     tipo_venta?: string;

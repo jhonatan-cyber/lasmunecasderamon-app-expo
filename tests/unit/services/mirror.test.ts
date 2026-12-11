@@ -280,10 +280,8 @@ describe('createMirrorRepository', () => {
         });
 
         it('debe consultar la red cuando la conectividad todavía no está confirmada', async () => {
-            // Arranque: `connectivity` está en `unknown`. Tratarlo como offline
-            // haría fallar la primera pantalla con «sin conexión y sin datos
-            // guardados» aunque el dispositivo tenga red.
-            const arrancando = createMirrorRepository(driver, {
+
+const arrancando = createMirrorRepository(driver, {
                 isOffline: () => false,
                 now: () => clock,
             });
@@ -306,8 +304,7 @@ describe('createMirrorRepository', () => {
             const fetcher = vi.fn().mockResolvedValue([{ id: 'nuevo' }]);
             await arrancando.readThroughDetailed('catalog.categories', fetcher);
 
-            // Aunque haya algo guardado, con la red sin confirmar se intenta la red.
-            expect(fetcher).toHaveBeenCalledTimes(1);
+expect(fetcher).toHaveBeenCalledTimes(1);
         });
 
         it('debe lanzar OfflineCacheMissError sin red y sin dato guardado', async () => {

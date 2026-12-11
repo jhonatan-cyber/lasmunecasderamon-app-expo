@@ -82,17 +82,16 @@ export function PremiumHeader({
     const { isTablet, isLandscape } = useResponsiveMetrics();
     const reducedMotion = useReducedMotion();
     const { toggleScheme, scheme } = useAppearanceStore();
-    // En un móvil horizontal la altura es escasa: el header se compacta.
+
     const compact = isLandscape && !isTablet;
-    // 40 visuales + hitSlop = 44 efectivos en móvil; en tablet entra 44 real.
+
     const headerIconSize = isTablet ? 44 : 40;
 
-    // Animación de entrada con slide down
-    const translateY = useSharedValue(-20);
+const translateY = useSharedValue(-20);
     const opacity = useSharedValue(0);
     useEffect(() => {
         if (reducedMotion) {
-            // Sin animación cuando el usuario prefiere movimiento reducido.
+
             translateY.value = 0;
             opacity.value = 1;
         } else {
@@ -101,8 +100,7 @@ export function PremiumHeader({
         }
     }, [translateY, opacity, reducedMotion]);
 
-    // Pulso sutil en el botón "Nuevo" (desactivado con reducedMotion)
-    const pulseScale = useSharedValue(1);
+const pulseScale = useSharedValue(1);
     useEffect(() => {
         if (showAddButton && !reducedMotion) {
             pulseScale.value = withRepeat(
@@ -145,7 +143,7 @@ export function PremiumHeader({
             <View style={styles.headerTop}>
                 <View style={styles.titleBlock}>
                     <Text
-                        numberOfLines={1}
+                        numberOfLines={2}
                         ellipsizeMode="tail"
                         maxFontSizeMultiplier={1.4}
                         style={[styles.headerTitle, { color: gradientText }, isTablet && { fontSize: 30 }]}

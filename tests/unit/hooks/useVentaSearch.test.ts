@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClientSafe } from '@/api/client';
 import { useVentaSearch } from '@/hooks/useVentaSearch';
 
-vi.mock('@/api/client', () => ({
-  apiClientSafe: vi.fn(),
+vi.mock('@/api/client', () => ({ apiClientSafe: vi.fn() }));
+vi.mock('@/api/client-safe', async () => ({
+  apiClientSafe: (await import('@/api/client')).apiClientSafe,
 }));
 
 describe('useVentaSearch', () => {

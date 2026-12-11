@@ -44,8 +44,7 @@ export const BreakdownCard = ({ breakdown, role, salesCommissionTotal }: Breakdo
       colorIndex: number;
     }[] = [];
 
-    // Asistencias - todos los roles
-    items.push({
+items.push({
       label: "Asistencias",
       sublabel: `${breakdown.totalAsistencias} días`,
       amount: breakdown.montoAsistencia,
@@ -71,8 +70,7 @@ export const BreakdownCard = ({ breakdown, role, salesCommissionTotal }: Breakdo
       });
     }
 
-    // Horas extras - todos los roles
-    items.push({
+items.push({
       label: "Horas extras",
       sublabel: "Monto total",
       amount: breakdown.montoHorasExtras,
@@ -80,8 +78,7 @@ export const BreakdownCard = ({ breakdown, role, salesCommissionTotal }: Breakdo
       colorIndex: 2,
     });
 
-    // Gratificaciones - todos los roles
-    items.push({
+items.push({
       label: "Gratificaciones",
       sublabel: "Total acumulado",
       amount: breakdown.montoGratificaciones,
@@ -89,8 +86,7 @@ export const BreakdownCard = ({ breakdown, role, salesCommissionTotal }: Breakdo
       colorIndex: 3,
     });
 
-    // Anticipos - todos los roles
-    items.push({
+items.push({
       label: "Anticipos",
       sublabel: "Total descontado",
       amount: breakdown.montoAnticipos,
@@ -98,8 +94,7 @@ export const BreakdownCard = ({ breakdown, role, salesCommissionTotal }: Breakdo
       colorIndex: 4,
     });
 
-    // Servicios/Comisiones - solo para anfitriona
-    if (role === "anfitriona") {
+if (role === "anfitriona") {
       items.push({
         label: "Servicios",
         sublabel: `${breakdown.serviciosCompletados} completados`,

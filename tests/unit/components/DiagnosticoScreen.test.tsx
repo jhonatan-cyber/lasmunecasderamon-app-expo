@@ -4,10 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import DiagnosticoScreen from '@/app/(app)/diagnostico';
 
-// El setup global mockea `react-native` sólo con lo que usan los hooks; esta
-// pantalla necesita además Pressable y ScrollView, y como el mock local reemplaza
-// al global, se re-declara lo demás. Los estilos no se verifican acá: se verifica
-// qué se muestra y qué responde al toque.
 vi.mock('react-native', () => ({
     StyleSheet: { create: (styles: unknown) => styles },
     View: ({ children, style }: any) => <div data-style={JSON.stringify(style)}>{children}</div>,
@@ -49,8 +45,6 @@ vi.mock('@/hooks/useConnectivity', () => ({
     useConnectivity: () => ({ state: 'offline', isOffline: true, isOnline: false, isUnknown: false }),
 }));
 
-// El reporte fijo que la pantalla renderiza; el recolector con SQL real se prueba
-// en tests/unit/services/diagnostics.test.ts.
 vi.mock('@/services/diagnostics', () => ({
     PREVIEW_MAX_CHARS: 400,
     collectOfflineDiagnostics: () => ({
@@ -108,17 +102,14 @@ describe('pantalla de diagnóstico offline', () => {
 
         expect(screen.getByText('Diagnóstico offline')).toBeDefined();
 
-        // Base y tablas reales: es la prueba de que habla con SQLite.
-        expect(screen.getByText(/tablas: mirror_cache, outbox/)).toBeDefined();
+expect(screen.getByText(/tablas: mirror_cache, outbox/)).toBeDefined();
         expect(screen.getByText(/esquema aplicado/)).toBeDefined();
 
-        // Filas del espejo con su antigüedad y origen.
-        expect(screen.getByText('ventas.listado')).toBeDefined();
+expect(screen.getByText('ventas.listado')).toBeDefined();
         expect(screen.getByText(/hace 3 min/)).toBeDefined();
         expect(screen.getByText(/origen \/sales/)).toBeDefined();
 
-        // Filas de la cola con su estado y cuántos intentos lleva.
-        expect(screen.getByText('Venta $100 · 1 ítem(s)')).toBeDefined();
+expect(screen.getByText('Venta $100 · 1 ítem(s)')).toBeDefined();
         expect(screen.getByText('PENDIENTE')).toBeDefined();
         expect(screen.getByText(/sale\.create.*1 intento\(s\)/)).toBeDefined();
         expect(screen.getByText('intencion-cajero-1')).toBeDefined();

@@ -13,7 +13,7 @@ export const DynamicSystemBars = () => {
       try {
         const setButtonStyleAsync = (NavigationBar as any).setButtonStyleAsync;
         if (typeof setButtonStyleAsync === 'function') {
-          // Los botones del sistema deben contrastar con el fondo de la app.
+
           await setButtonStyleAsync(isDark ? 'light' : 'dark');
         }
 
@@ -25,7 +25,7 @@ export const DynamicSystemBars = () => {
         logger.captureException(error, { context: 'DynamicSystemBars:updateNavigationBar' });
       }
     }).catch(() => {
-      // expo-navigation-bar no disponible
+
     });
 
     const timeout = setTimeout(() => {}, 100);
@@ -34,5 +34,4 @@ export const DynamicSystemBars = () => {
 
   return null;
 };
-
 

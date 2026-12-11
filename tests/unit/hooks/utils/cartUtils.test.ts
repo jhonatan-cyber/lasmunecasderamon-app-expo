@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 
 import {
   normalizeRoom,
@@ -20,6 +20,10 @@ vi.mock('@/utils/toast-lazy', () => ({
 
 vi.mock('@/api/client', () => ({
   apiClientSafe: vi.fn()
+}));
+
+vi.mock('@/api/client-safe', async () => ({
+  apiClientSafe: (await import('@/api/client')).apiClientSafe
 }));
 
 vi.mock('@/hooks/utils/cuentaUtils', () => ({
@@ -167,7 +171,7 @@ describe('cartUtils', () => {
     it('usa fallback item.id cuando la key no existe', () => {
       const arr = [{ foo: 'x' }, { foo: 'y' }, { id: 3 }];
       const result = deduplicate(arr as any, 'id_inexistente');
-      // los dos primeros caen al fallback "" (mismo), el tercero es único
+
       expect(result).toHaveLength(2);
     });
   });
@@ -308,6 +312,8 @@ describe('cartUtils', () => {
   });
 
   describe('openCategory — catálogo de venta', () => {
+    beforeEach(() => vi.mocked(apiClientSafe).mockReset());
+
     const rawRow = {
       presentacion_id: 'pres-9',
       presentacion_nombre: '330 ml',
@@ -328,7 +334,10 @@ describe('cartUtils', () => {
 
       await openCategory({ id: 7 } as any, dispatch as any, { forSale: true });
 
-      expect(apiClientSafe).toHaveBeenCalledWith('/products?for_sale=1&category_id=7');
+      expect(apiClientSafe).toHaveBeenCalledWith(
+        '/products?for_sale=1&category_id=7',
+        { signal: undefined },
+      );
       const action = dispatch.mock.calls.find(
         (call: any) => call[0]?.type === 'OPEN_CATEGORY_MODAL'
       )?.[0];
@@ -343,7 +352,9 @@ describe('cartUtils', () => {
 
       await openCategory({ id: 7 } as any, dispatch as any);
 
-      expect(apiClientSafe).toHaveBeenCalledWith('/products?category_id=7');
+      expect(apiClientSafe).toHaveBeenCalledWith('/products?category_id=7', {
+        signal: undefined,
+      });
       const action = dispatch.mock.calls.find(
         (call: any) => call[0]?.type === 'OPEN_CATEGORY_MODAL'
       )?.[0];

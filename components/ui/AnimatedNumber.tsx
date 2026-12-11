@@ -3,7 +3,7 @@ import { Text, type TextProps } from 'react-native';
 
 interface AnimatedNumberProps extends TextProps {
   value: number;
-  /** Se aplica a cada fotograma; debe aceptar valores fraccionarios. */
+
   format?: (value: number) => string;
   duration?: number;
 }
@@ -20,11 +20,6 @@ function cancelFrame(id: number) {
   else clearTimeout(id);
 }
 
-/**
- * Cuenta desde el valor anterior hasta el nuevo. El estado vive dentro del
- * componente, así que animar un total no vuelve a renderizar la fila que lo
- * contiene.
- */
 export const AnimatedNumber = memo(function AnimatedNumber({
   value,
   format = defaultFormat,

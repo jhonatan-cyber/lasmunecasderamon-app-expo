@@ -1,8 +1,8 @@
 import { apiClientSafe } from '@/api/client-safe';
 
 export const solicitudesService = {
-  list: (estado = 0) =>
-    apiClientSafe(`/service-requests?estado=${estado}`),
+  list: <T = unknown>(estado = 0, signal?: AbortSignal) =>
+    apiClientSafe<T>(`/service-requests?estado=${estado}`, { signal }),
 
   create: (data: Record<string, unknown>) =>
     apiClientSafe('/service-requests', {
@@ -10,16 +10,18 @@ export const solicitudesService = {
       body: JSON.stringify(data),
     }),
 
-  aprobar: (id: string | number) =>
+  aprobar: (id: string | number, data?: Record<string, unknown>) =>
     apiClientSafe(`/service-requests/${id}/approve`, {
       method: 'PATCH',
+      ...(data ? { body: JSON.stringify(data) } : {}),
     }),
 
-  rechazar: (id: string | number) =>
+  rechazar: (id: string | number, motivo?: string) =>
     apiClientSafe(`/service-requests/${id}/reject`, {
       method: 'PATCH',
+      ...(motivo ? { body: JSON.stringify({ motivo_rechazo: motivo }) } : {}),
     }),
 
-  pendingCount: () =>
-    apiClientSafe('/service-requests/pending-count'),
+  pendingCount: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/service-requests/pending-count', { signal }),
 };

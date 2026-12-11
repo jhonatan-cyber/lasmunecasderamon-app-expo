@@ -1,4 +1,4 @@
-/** Campos de búsqueda comunes a productos y presentaciones. */
+
 export function matchesProductSearch(product: any, term: string): boolean {
   const normalize = (value: unknown) =>
     String(value ?? "")

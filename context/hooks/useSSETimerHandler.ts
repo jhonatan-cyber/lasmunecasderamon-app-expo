@@ -188,10 +188,7 @@ export function useSSETimerHandler({
           break;
         }
 
-        // Pausa/reanudación no tiene eventos propios: el backend las sincroniza con
-        // timers_updated / timer_started (ver lib/api/sseEvents.ts del dashboard).
-
-        case "timer_updated": {
+case "timer_updated": {
           if (!payload.data) break;
           const d = payload.data as unknown as TimerRawData;
           const targetTipoU = d.tipoTransaccion || "servicio";

@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectivity } from '@/services/connectivity';
 import { createQueueId, offlineSync } from '@/services/offlineSync';
 
-// La cola envía por `@/api/client-safe` (no por el barril `@/api/client`), así
-// que se mockea ese módulo: sin esto el test hace fetch real.
 vi.mock('@/api/client-safe', () => ({
     apiClientSafe: vi.fn(() => Promise.resolve({ success: true, data: [] })),
 }));
@@ -35,9 +33,8 @@ describe('createQueueId', () => {
 
 describe('offlineSync y la conectividad unificada', () => {
     beforeEach(async () => {
-        // Deja que el bootstrap del monitor consuma el mock de expo-network para
-        // que cada caso controle el estado de forma explícita.
-        await connectivity.start();
+
+await connectivity.start();
         await offlineSync.clearQueue();
     });
 
@@ -120,10 +117,7 @@ describe('offlineSync y la conectividad unificada', () => {
         vi.mocked(apiClientSafe).mockClear();
         vi.mocked(apiClientSafe).mockRejectedValue(new Error('servidor caído'));
 
-        // Cada flush consume un reintento: tras agotar el tope pasa a fallidos.
-        // Se cede el turno entre pasadas porque el propio cambio de red dispara
-        // un sync de fondo que puede solaparse (syncInProgress lo serializa).
-        for (let i = 0; i < 10 && (await offlineSync.getFailed()).length === 0; i++) {
+for (let i = 0; i < 10 && (await offlineSync.getFailed()).length === 0; i++) {
             await offlineSync.triggerSync();
             await new Promise(resolve => setTimeout(resolve, 0));
         }

@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({ permission: vi.fn(), picker: vi.fn(), api: vi.
 vi.mock('expo-router', () => ({ useFocusEffect: (callback: any) => { useEffect(callback, [callback]); } }));
 vi.mock('react-native', () => ({ Platform: mocks.platform }));
 vi.mock('@/api/client', () => ({ apiClientSafe: mocks.api }));
+
+vi.mock('@/api/client-safe', () => ({ apiClientSafe: mocks.api }));
 vi.mock('@/store/authStore', () => ({ useAuthStore: (select: any) => select({ user: mocks.user, updateProfile: mocks.update }) }));
 vi.mock('@/utils/eventBus', () => ({ eventBus: { addListener: () => ({ remove: vi.fn() }) } }));
 vi.mock('@/utils/logger', () => ({ default: { fetchError: vi.fn() } }));

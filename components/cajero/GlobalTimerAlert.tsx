@@ -21,9 +21,9 @@ export function GlobalTimerAlert() {
 
     useEffect(() => {
         const sub = eventBus.addListener("refresh_sales", (data?: any) => {
-            
+
             if (data?.automatic && data?.reason === "ended" && data?.roomName) {
-                
+
                 if (data.servicioId && lastNotifiedId.current === data.servicioId) {
                     return;
                 }
@@ -42,13 +42,12 @@ export function GlobalTimerAlert() {
 
     const handleConfirm = async () => {
         setAlertConfig(prev => ({ ...prev, visible: false }));
-        
+
         eventBus.emit("timer_alert_closed");
         await refreshTimers();
     };
 
-    // La "X" y el botón "atrás" descartan el aviso sin ejecutar `handleConfirm`.
-    const handleDismiss = () => {
+const handleDismiss = () => {
         setAlertConfig(prev => ({ ...prev, visible: false }));
     };
 
@@ -65,5 +64,4 @@ export function GlobalTimerAlert() {
         />
     );
 }
-
 

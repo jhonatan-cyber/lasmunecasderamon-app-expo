@@ -5,7 +5,7 @@ import React, { useMemo } from "react";
 import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 import { useAccentColor } from "@/hooks/useAccentColor";
-import { BASE_URL } from "@/api/client";
+import { BASE_URL } from "@/api/base-url";
 import {
   SelectListModal,
   type SelectListItem,
@@ -60,9 +60,8 @@ export const HostessSelectModal: React.FC<HostessSelectModalProps> = ({
           (sid) => String(sid) === String(rawId),
         );
         const isMaxReached = max !== undefined && selectedIds.length >= max;
-        // Un 1 explícito marca la anfitriona como ocupada; las que están en
-        // allowedOccupiedIds pertenecen al servicio que se está editando.
-        const isAllowedOccupied = allowedOccupiedIds.some(
+
+const isAllowedOccupied = allowedOccupiedIds.some(
           (id) => String(id) === String(rawId),
         );
         const isOccupied =

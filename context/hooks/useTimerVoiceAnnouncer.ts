@@ -27,15 +27,10 @@ interface UseTimerVoiceAnnouncerParams {
   user: UserLike;
   setTimers: React.Dispatch<React.SetStateAction<Timer[]>>;
   setExpiredTimer: React.Dispatch<React.SetStateAction<Timer | null>>;
-  /** Sin timers en curso no hay nada que anunciar: no se mantiene el intervalo. */
+
   hasActiveTimers: boolean;
 }
 
-/**
- * Polls active timers every 5 seconds and announces voice warnings
- * when a timer is about to expire (5 min / 1 min remaining).
- * Also triggers expired-timer events and sets the expiredTimer state.
- */
 export function useTimerVoiceAnnouncer({
   timersRef,
   serverOffset,
@@ -90,12 +85,7 @@ export function useTimerVoiceAnnouncer({
             ),
           );
 
-          // En cajero el aviso lo muestra GlobalTimerAlert (reacciona al
-          // refresh_sales con reason 'ended'). Setear acá también abriría
-          // ExpiredTimerModal y el usuario vería DOS modals para el mismo
-          // servicio. En otros roles GlobalTimerAlert no está montado, así
-          // que el modal global sí es el único aviso.
-          if (!isCajeroRole(user)) {
+if (!isCajeroRole(user)) {
             setExpiredTimer(timer);
           }
         }

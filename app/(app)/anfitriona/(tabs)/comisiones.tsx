@@ -1,4 +1,4 @@
-import { FinancialEventsScreen } from '@/components/screens/FinancialEventsScreen';
+import { FinancialEventsScreen } from '@/features/finanzas/screens/FinancialEventsScreen';
 
 export default function ComisionesScreen() {
     return (
@@ -9,5 +9,4 @@ export default function ComisionesScreen() {
         />
     );
 }
-
 

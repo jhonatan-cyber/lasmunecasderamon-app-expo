@@ -1,6 +1,5 @@
 export type AppNotificationType = 'success' | 'error' | 'info' | 'warning' | 'order';
 
-/** Prioridad de cada tipo: mayor número = más urgente. */
 const TYPE_PRIORITY: Record<AppNotificationType, number> = {
   error: 4,
   order: 3,
@@ -9,7 +8,6 @@ const TYPE_PRIORITY: Record<AppNotificationType, number> = {
   info: 0,
 };
 
-/** Solo estos tipos pueden interrumpir el aviso visible; el resto espera turno. */
 const INTERRUPTIVE_TYPES: ReadonlySet<AppNotificationType> = new Set(['error', 'order']);
 
 export interface ShowToastParams {
@@ -40,12 +38,6 @@ function emit() {
   for (const listener of listeners) listener(current);
 }
 
-/**
- * Encola un aviso con prioridad.
- * - Los tipos `error` y `order` interrumpen la notificación visible si su
- *   prioridad es mayor, empujándola de vuelta a la cola.
- * - Los tipos `info`, `success` y `warning` esperan su turno.
- */
 export function showToast(params: ShowToastParams) {
   const notification: AppNotification = {
     id: nextId++,
@@ -59,14 +51,14 @@ export function showToast(params: ShowToastParams) {
 
   if (current) {
     const currentPriority = TYPE_PRIORITY[current.type];
-    // Un aviso urgente `error`/`order` gana al visible si es más prioritario.
+
     if (INTERRUPTIVE_TYPES.has(notification.type) && newPriority > currentPriority) {
-      // Interrumpir: la notificación actual vuelve a la cola.
+
       queue.unshift(current);
       current = notification;
       emit();
     } else {
-      // Esperar su turno en la cola.
+
       queue.push(notification);
     }
   } else {
@@ -75,7 +67,6 @@ export function showToast(params: ShowToastParams) {
   }
 }
 
-/** Cierra el aviso visible y pasa al siguiente de la cola. */
 export function hideToast() {
   current = queue.shift() ?? null;
   emit();

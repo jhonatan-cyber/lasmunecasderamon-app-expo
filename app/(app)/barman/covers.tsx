@@ -1,1 +1,1 @@
-export { CoversScreen as default } from '@/components/screens/CoversScreen';
+export { CoversScreen as default } from '@/features/entradas/screens/CoversScreen';

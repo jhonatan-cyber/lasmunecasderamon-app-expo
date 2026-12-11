@@ -11,7 +11,6 @@ export type PaymentMethodKey =
   | 'prepago'
   | 'mixto';
 
-/** Única fuente de etiquetas de método de pago en toda la app. */
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethodKey, string> = {
   efectivo: 'Efectivo',
   tarjeta: 'Tarjeta',
@@ -20,7 +19,6 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethodKey, string> = {
   mixto: 'Mixto',
 };
 
-/** Única fuente de iconos de método de pago. */
 export const PAYMENT_METHOD_ICONS: Record<
   PaymentMethodKey,
   keyof typeof Ionicons.glyphMap
@@ -42,27 +40,23 @@ export function paymentIconFor(
 export interface StatusBadgeProps {
   label: string;
   color: string;
-  /** Fondo del pill. Por defecto `${color}15`. */
+
   bg?: string;
   borderColor?: string;
-  /** Punto de color delante del texto (estados). */
+
   dot?: boolean;
   icon?: keyof typeof Ionicons.glyphMap;
   iconColor?: string;
-  /** Color del texto. Por defecto `color`; en estados se suele usar el texto primario. */
+
   textColor?: string;
   uppercase?: boolean;
   size?: 'xs' | 'sm';
-  /** Sin relleno ni borde: solo icono + texto (badge de método en tarjetas). */
+
   bare?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }
 
-/**
- * Pill reutilizable para estados y métodos de pago.
- * Unifica los badges de ventas, pedidos, servicios, clientes y pagos.
- */
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
   label,
   color,

@@ -8,11 +8,16 @@ export interface CreateHoraExtraPayload {
 }
 
 export const overtimeService = {
-  list: () =>
-    apiClientSafe('/overtime'),
+  list: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/overtime', { signal }),
 
-  user: () =>
-    apiClientSafe('/overtime/user'),
+byUser: <T = unknown>(userId: string, signal?: AbortSignal) =>
+    apiClientSafe<T>(`/overtime?userId=${encodeURIComponent(userId)}`, {
+      signal,
+    }),
+
+  user: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/overtime/user', { signal }),
 
   create: (data: CreateHoraExtraPayload) =>
     apiClientSafe('/overtime', {

@@ -1,35 +1,31 @@
 #!/usr/bin/env node
-/**
- * Verifica que los relojes de la app calculen el tiempo con un instante
- * explícito (`now`) en vez de depender de `Date.now()` escondido en un helper.
- *
- * ¿Por qué? `app.json` tiene `experiments.reactCompiler: true`. React Compiler
- * cachea el resultado de las llamadas a funciones importadas usando sus
- * argumentos como clave. Si el tiempo se calcula con argumentos que no cambian
- * (por ejemplo `tiempoServicio(item, serverOffset)`), el componente re-renderiza
- * cada segundo pero el valor queda congelado. Eso fue exactamente el bug de
- * ServiceCard, ServiceDetailModal y TimerPill.
- *
- * Vitest NO ejecuta React Compiler, así que ningún test de render detecta esta
- * regresión: la única comprobación fiable es compilar con el plugin y revisar
- * que el reloj entre en la clave de caché.
- *
- * Uso:
- *   node scripts/verify-compiler-clocks.js           # revisa el registro de abajo
- *   node scripts/verify-compiler-clocks.js archivo:helper ...  # casos puntuales
- */
 
 const path = require('path');
+const fs = require('fs');
 const babel = require('@babel/core');
 
 const RAIZ = path.resolve(path.dirname(require.main.filename), '..');
 const ARG_RELOJ = 'now';
 
-/** Componentes con cuenta regresiva: archivo + helper que calcula el tiempo. */
 const RELOJES = [
-  { archivo: 'components/cajero/servicios/ServiceCard.tsx', helper: 'tiempoServicio' },
-  { archivo: 'components/cajero/servicios/ServiceDetailModal.tsx', helper: 'tiempoServicio' },
-  { archivo: 'components/cajero/ventas/TimerPill.tsx', helper: 'calculateRemainingTime' },
+  {
+    archivo: 'features/servicios/components/cajero/ServiceCard.tsx',
+    helper: 'tiempoServicio',
+    resultado: 'tiempo',
+    hook: 'useServerNowTick',
+  },
+  {
+    archivo: 'features/servicios/components/cajero/ServiceDetailModal.tsx',
+    helper: 'tiempoServicio',
+    resultado: 'tiempo',
+    hook: 'useServerNowTick',
+  },
+  {
+    archivo: 'features/ventas/components/ventas/TimerPill.tsx',
+    helper: 'calculateRemainingTime',
+    resultado: 'remaining',
+    hook: 'useServerNowTick',
+  },
 ];
 
 function compilar(archivo) {
@@ -43,7 +39,6 @@ function compilar(archivo) {
   }).code;
 }
 
-/** Texto de los argumentos de la llamada que empieza en `desde` (tras el `(`). */
 function argumentosDeLaLlamada(codigo, desde) {
   let nivel = 0;
   let i = desde;
@@ -58,25 +53,46 @@ function argumentosDeLaLlamada(codigo, desde) {
   return codigo.slice(desde, i);
 }
 
-/**
- * Condición de caché que envuelve la llamada: la última `if($[` antes de ella.
- * Devuelve null si la llamada quedó fuera de cualquier bloque cacheado.
- */
 function condicionDeCache(codigo, posicionLlamada) {
   const corte = codigo.lastIndexOf('if($[', posicionLlamada);
   if (corte === -1) return null;
   return codigo.slice(corte, posicionLlamada);
 }
 
-function revisar({ archivo, helper }) {
+function condicionDeCachePosterior(codigo, desde) {
+  const inicio = codigo.indexOf('if($[', desde);
+  if (inicio === -1) return null;
+  const fin = codigo.indexOf('){', inicio);
+  if (fin === -1) return null;
+  return codigo.slice(inicio, fin);
+}
+
+function revisarHookReloj() {
+  const archivo = 'hooks/useServerNowTick.ts';
+  const ruta = path.join(RAIZ, archivo);
+  const fallos = [];
+
+  if (!fs.existsSync(ruta)) {
+    return { nombre: archivo, fallos: ['no existe el hook compartido del reloj'] };
+  }
+
+  const fuente = fs.readFileSync(ruta, 'utf8');
+  if (!fuente.includes('setInterval')) fallos.push('no actualiza el reloj con `setInterval`');
+  if (!fuente.includes('clearInterval')) fallos.push('no limpia el intervalo al desmontarse');
+
+  return { nombre: archivo, fallos };
+}
+
+function revisar({ archivo, helper, resultado, hook }) {
   const ruta = path.isAbsolute(archivo) ? archivo : path.join(RAIZ, archivo);
   const nombre = path.relative(RAIZ, ruta);
   const fallos = [];
 
-  const fuente = require('fs').readFileSync(ruta, 'utf8');
-  if (!fuente.includes('setInterval')) {
-    fallos.push('no tiene `setInterval`: si dejó de ser un reloj, quitálo del registro');
+  if (!fs.existsSync(ruta)) {
+    return { nombre, fallos: ['no existe el archivo configurado para este reloj'] };
   }
+  const fuente = fs.readFileSync(ruta, 'utf8');
+  if (hook && !fuente.includes(hook)) fallos.push(`no usa el hook compartido \`${hook}\``);
 
   let codigo;
   try {
@@ -106,17 +122,17 @@ function revisar({ archivo, helper }) {
     }
 
     const condicion = condicionDeCache(codigo, posicion);
-    if (condicion === null) {
+    const condicionResultado = condicion === null
+      ? condicionDeCachePosterior(codigo, desde)
+      : null;
+    const cacheInvalidaPorReloj = condicion !== null
+      ? new RegExp(`!==\\s*${ARG_RELOJ}\\b`).test(condicion)
+      : resultado && condicionResultado
+        ? new RegExp(`!==\\s*${resultado}\\b`).test(condicionResultado)
+        : false;
+    if (!cacheInvalidaPorReloj) {
       fallos.push(
-        `la llamada a ${helper} quedó fuera del bloque cacheado; no se puede comprobar que ` +
-          `\`${ARG_RELOJ}\` invalide la caché (revisá el componente a mano)`,
-      );
-      continue;
-    }
-    if (!new RegExp(`!==\\s*${ARG_RELOJ}\\b`).test(condicion)) {
-      fallos.push(
-        `la clave de caché que envuelve ${helper}(...) no incluye \`${ARG_RELOJ}\`: ` +
-          'se recalcularía solo cuando cambien los demás argumentos',
+        `la caché no se invalida con \`${ARG_RELOJ}\` ni con el resultado de ${helper}(...)`,
       );
     }
   }
@@ -141,7 +157,7 @@ function leerCasos() {
   });
 }
 
-const resultados = leerCasos().map(revisar);
+const resultados = [revisarHookReloj(), ...leerCasos().map(revisar)];
 const conFallos = resultados.filter((r) => r.fallos.length > 0);
 
 for (const { nombre, fallos } of resultados) {

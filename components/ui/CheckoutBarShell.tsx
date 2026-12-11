@@ -21,7 +21,7 @@ export interface CheckoutSubmit {
   onPress: () => void;
   disabled?: boolean;
   submitting?: boolean;
-  /** `false` pinta el CTA en superficie secundaria en vez del acento. */
+
   ready?: boolean;
 }
 
@@ -44,7 +44,6 @@ export interface CheckoutBarShellProps {
   onLayout?: (event: LayoutChangeEvent) => void;
 }
 
-/** Barra inferior compartida: controles opcionales, resumen a la izquierda y CTA a la derecha. */
 export const CheckoutBarShell: React.FC<CheckoutBarShellProps> = ({
   itemCount,
   totalLabel = 'ítem',

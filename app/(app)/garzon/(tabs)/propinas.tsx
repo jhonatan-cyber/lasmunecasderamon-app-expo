@@ -1,1 +1,1 @@
-export { default } from '@/components/screens/PropinasScreen';
+export { default } from '@/features/propinas/screens/PropinasScreen';

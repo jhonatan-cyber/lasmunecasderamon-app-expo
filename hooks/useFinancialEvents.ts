@@ -1,7 +1,7 @@
 import { normalizeEmployeeRecords } from '@/utils/employeeRecords';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { apiClientSafe } from '@/api/client';
+import { commissionsService, tipsService } from '@/services';
 import { showToast } from '@/utils/toast-lazy';
 import * as Haptics from 'expo-haptics';
 
@@ -31,19 +31,16 @@ export function useFinancialEvents(type: 'comisiones' | 'propinas', enabled = tr
   const [error, setError] = useState('');
   const dataRef = useRef<string>('');
 
-  // `?tipo=detalle`: filas por comisión (el default de /commissions/user es
-  // la fila agregada por usuario y no trae `tipo`, con lo que el filtro de
-  // abajo descartaba todo y la pantalla quedaba siempre vacía).
-  const endpoint =
+const fetchEventos = (signal?: AbortSignal) =>
     type === 'comisiones'
-      ? '/commissions/user?tipo=detalle'
-      : '/tips/user?tipo=detalle';
+      ? commissionsService.userDetail(signal)
+      : tipsService.userDetail(signal);
 
   const fetchData = useCallback(
     async (isManual = false, signal?: AbortSignal) => {
       try {
         setError('');
-        const res = await apiClientSafe(endpoint, { signal });
+        const res = await fetchEventos(signal);
         if (signal?.aborted) return;
         if (res.success) {
           const rawData = normalizeEmployeeRecords<FinancialEvent>(res.data, [
@@ -83,7 +80,7 @@ export function useFinancialEvents(type: 'comisiones' | 'propinas', enabled = tr
         }
       }
     },
-    [type, endpoint],
+    [type],
   );
 
   useFocusEffect(

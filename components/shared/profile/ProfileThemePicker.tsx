@@ -15,9 +15,8 @@ export function ProfileThemePicker({ textPrimary, textSecondary, borderColor, is
 }) {
   const setAccentColor = useThemeStore((state) => state.setAccentColor);
   const userId = useAuthStore((state) => state.user?.id);
-  // Se compara contra el color guardado: en modo oscuro el acento negro se
-  // muestra como blanco en la interfaz, pero la selección sigue siendo "Negro".
-  const storedColor = useThemeStore((state) =>
+
+const storedColor = useThemeStore((state) =>
     normalizeAccentColor(
       userId === undefined || userId === null
         ? DEFAULT_ACCENT_COLOR
@@ -62,14 +61,12 @@ export function ProfileThemePicker({ textPrimary, textSecondary, borderColor, is
         {THEME_OPTIONS.map((theme) => {
           const isSelected = storedColor.toLowerCase() === theme.color.toLowerCase();
           const isThemeBlack = theme.color.toLowerCase() === '#171717';
-          // Texto legible sobre el color plano del swatch.
+
           const swatchTextColor = resolveAccentSurface(theme.color).text;
-          // Para colores claros, usar un fondo gris en lugar de `${theme.color}18` (invisible en blanco)
+
           const optionBg = isSelected ? (isThemeLight(theme.color) ? themeTokens.overlaySubtle : `${theme.color}18`) : "transparent";
-          // Para colores claros, el borde usa un tono más oscuro
-          // En modo oscuro el swatch negro se funde con el fondo: el borde
-          // seleccionado pasa a blanco para seguir siendo visible.
-          const optionBorder = isSelected
+
+const optionBorder = isSelected
             ? isThemeLight(theme.color)
               ? textSecondary
               : isThemeBlack && isDark
@@ -96,9 +93,8 @@ export function ProfileThemePicker({ textPrimary, textSecondary, borderColor, is
                   styles.swatch,
                   {
                     backgroundColor: theme.color,
-                    // El swatch seleccionado enciende: es el mismo halo que
-                    // usan el header y la barra de pestañas.
-                    boxShadow: isSelected ? glowOf(theme.color) : undefined,
+
+boxShadow: isSelected ? glowOf(theme.color) : undefined,
                   },
                 ]}
               >
@@ -116,7 +112,6 @@ export function ProfileThemePicker({ textPrimary, textSecondary, borderColor, is
   );
 }
 
-/** Un acento con luminancia alta se pierde sobre el blanco: lleva borde gris. */
 function isThemeLight(color: string): boolean {
   return resolveAccentSurface(color).isLightAccent;
 }
@@ -125,7 +120,7 @@ const styles = StyleSheet.create({
   container: { marginBottom: 20 },
   title: { fontSize: 18, fontWeight: "800", marginBottom: 6 },
   description: { fontSize: 14, lineHeight: 20, marginBottom: 16 },
-  // Sin `overflow: hidden`: el halo neón de la tarjeta se dibuja fuera del borde.
+
   preview: { flexDirection: "row", alignItems: "center", gap: 12, padding: 18, borderRadius: BorderRadius.card, marginBottom: 16 },
   previewIcon: { width: 48, height: 48, borderRadius: BorderRadius.full, alignItems: "center", justifyContent: "center" },
   previewText: { flex: 1 },

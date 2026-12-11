@@ -45,7 +45,7 @@ export const useOutbox = (): UseOutboxReturn => {
     );
     const [isFlushing, setIsFlushing] = useState(false);
     let unownedCount = 0;
-    try { unownedCount = getOutbox().unownedCount(); } catch { /* Sin almacenamiento. */ }
+    try { unownedCount = getOutbox().unownedCount(); } catch {                           }
 
     const flush = useCallback(async () => {
         setIsFlushing(true);

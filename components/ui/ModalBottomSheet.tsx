@@ -34,11 +34,6 @@ export interface ModalBottomSheetProps {
   animationType?: 'slide' | 'fade' | 'none';
 }
 
-/**
- * Reusable bottom sheet modal wrapper.
- * Extracts the common overlay + header + content + action button pattern
- * shared by 33+ modals across the app.
- */
 export const ModalBottomSheet: React.FC<ModalBottomSheetProps> = ({
   visible,
   onClose,
@@ -57,14 +52,13 @@ export const ModalBottomSheet: React.FC<ModalBottomSheetProps> = ({
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
 
-  // Animación de escala al contenido del modal
-  const contentScale = useSharedValue(0);
+const contentScale = useSharedValue(0);
   const contentOpacity = useSharedValue(0);
 
   useEffect(() => {
     if (visible) {
       if (reducedMotion) {
-        // Sin animación cuando el usuario prefiere movimiento reducido.
+
         contentScale.value = 1;
         contentOpacity.value = 1;
       } else {
@@ -79,8 +73,7 @@ export const ModalBottomSheet: React.FC<ModalBottomSheetProps> = ({
     opacity: contentOpacity.value,
   }));
 
-  // Drag handle con pulso sutil (desactivado con reducedMotion)
-  const handleScale = useSharedValue(1);
+const handleScale = useSharedValue(1);
   useEffect(() => {
     if (visible && !reducedMotion) {
       handleScale.value = withDelay(400, withRepeat(
@@ -100,8 +93,7 @@ export const ModalBottomSheet: React.FC<ModalBottomSheetProps> = ({
     transform: [{ scaleX: handleScale.value }],
   }));
 
-  // Glow neón en botón de acción en modo oscuro
-  const actionNeonGlow = isDark ? {
+const actionNeonGlow = isDark ? {
     shadowColor: accentColor,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.4,
@@ -112,7 +104,7 @@ export const ModalBottomSheet: React.FC<ModalBottomSheetProps> = ({
   return (
     <Modal visible={visible} animationType={animationType} transparent onRequestClose={onClose}>
       <View style={styles.overlay}>
-        {/* El fondo es un hermano del contenido para que tocar dentro no cierre el modal. */}
+
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onClose}
@@ -138,13 +130,12 @@ export const ModalBottomSheet: React.FC<ModalBottomSheetProps> = ({
             ]}
             accessibilityViewIsModal
           >
-            {/* Indicador de arrastre superior (Pill Handle) */}
+
             <View style={styles.dragHandleWrapper}>
               <Animated.View style={[styles.dragHandle, handleAnimatedStyle, { backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)' }]} />
             </View>
 
-            {/* Header */}
-            <View style={styles.header}>
+<View style={styles.header}>
               <View style={{ flex: 1 }}>
                 <Text maxFontSizeMultiplier={1.4} style={[styles.title, { color: textPrimary, fontFamily: FontFamily.bold }]}>{title}</Text>
                 {subtitle && (
@@ -166,8 +157,7 @@ export const ModalBottomSheet: React.FC<ModalBottomSheetProps> = ({
               )}
             </View>
 
-            {/* Body */}
-            {scrollable ? (
+{scrollable ? (
               <ScrollView
                 style={styles.body}
                 showsVerticalScrollIndicator={false}
@@ -180,8 +170,7 @@ export const ModalBottomSheet: React.FC<ModalBottomSheetProps> = ({
               <View style={styles.body}>{children}</View>
             )}
 
-            {/* Action Button */}
-            {actionLabel && onAction && (
+{actionLabel && onAction && (
               <Pressable
                 style={({ pressed }) => [
                   styles.actionBtn,
@@ -219,7 +208,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: BorderRadius.card,
     paddingHorizontal: 24,
     paddingTop: 12,
-    // `paddingBottom` se aplica en runtime (24 + safe area inferior).
+
   },
   dragHandleWrapper: {
     alignItems: 'center',

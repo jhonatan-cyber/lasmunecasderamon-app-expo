@@ -1,4 +1,4 @@
-import { apiClientSafe } from "@/api/client-safe";
+import { productsService } from "@/services";
 import logger from "@/utils/logger";
 import {
   MENSAJE_CHAMPAGNE_SIN_CONFIGURAR,
@@ -13,19 +13,11 @@ export interface ChampagneTierRow {
   comision: number;
 }
 
-/**
- * Tramos de precio guardados del producto (`producto_champagne_tiers`).
- *
- * Sin red devuelve `[]`: igual que en la venta, la champaña no se agrega sin
- * poder verificar su configuración (no hay tabla por defecto).
- */
 export async function fetchChampagneTiers(
   productoId: string,
 ): Promise<ChampagneTierRow[]> {
   try {
-    const response = await apiClientSafe<any[]>(
-      `/products/${encodeURIComponent(productoId)}/tiers?configurados=1`,
-    );
+    const response = await productsService.tiers<any[]>(productoId);
     if (!response.success || !Array.isArray(response.data)) return [];
     return response.data
       .map((tier: any) => ({
@@ -44,12 +36,6 @@ export async function fetchChampagneTiers(
   }
 }
 
-/**
- * Rechaza agregar una champaña en botella sin máximo explícito ni tabla de
- * precios por anfitrionas: no tiene cómo cobrarse.
- *
- * Devuelve `true` si la bloqueó (y ya avisó al usuario).
- */
 export async function bloqueaChampanaSinConfigurar(
   prod: any,
 ): Promise<boolean> {

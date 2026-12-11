@@ -39,9 +39,8 @@ export function availableOrderMixers(
   if (!item) return [];
   const quantity = Math.max(1, Number(item.cantidad) || 1);
   if (bottle) {
-    // Reparto entre sabores: basta con que el sabor tenga stock para una unidad
-    // por botella; el reparto exacto se valida al agregar el producto.
-    if (bottleMixerUnits(item) <= 0) return [];
+
+if (bottleMixerUnits(item) <= 0) return [];
     return bar.filter((product) => {
       if (String(product.id) === String(item.presentacion_id)) return false;
       if (Number(product.producto_estado ?? 1) !== 1) return false;
@@ -79,9 +78,8 @@ export function availableOrderMixers(
     }
     const stock = Number(product.stock_bar || 0);
     if (item.shot_anfitriona) {
-      // El dashboard evalúa la bebida para cada corto por unidad: alcanza con
-      // los ml de un corto (o con stock sellado, que el servidor abre).
-      const requiredMl = Number(
+
+const requiredMl = Number(
         "ml_por_corto" in consumption ? consumption.ml_por_corto : 0,
       );
       const available =

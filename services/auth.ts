@@ -10,6 +10,22 @@ export interface ChangePasswordPayload {
 }
 
 export const authService = {
+  login: (payload: unknown) =>
+    apiClientSafe('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      retries: 0,
+    }),
+
+  logout: (refreshToken?: string | null) =>
+    apiClientSafe(
+      '/auth/logout',
+      refreshToken
+        ? { method: 'POST', headers: { 'x-refresh-token': refreshToken } }
+        : { method: 'POST' },
+    ),
+
   resetPassword: (data: ResetPasswordPayload) =>
     apiClientSafe('/auth/reset-password', {
       method: 'POST',
@@ -22,6 +38,6 @@ export const authService = {
       body: JSON.stringify(data),
     }),
 
-  me: () =>
-    apiClientSafe('/auth/me'),
+  me: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/auth/me', { signal }),
 };

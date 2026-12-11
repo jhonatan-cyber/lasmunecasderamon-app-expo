@@ -19,7 +19,6 @@ export interface MetricBannerProps {
   style?: import('react-native').StyleProp<import('react-native').ViewStyle>;
 }
 
-/** Banner de una sola métrica (antes TipMetricCards / AnticiposSummaryCard). */
 export const MetricBanner: React.FC<MetricBannerProps> = ({
   label,
   amount,
@@ -87,9 +86,10 @@ export interface MetricCardItem {
   key: string;
   label: string;
   value: string | number;
-  /** Texto secundario (llamado `detail`, `subtitle` o `subLabel` antes). */
+
   detail?: string;
-  icon: keyof typeof Ionicons.glyphMap;
+
+  icon?: keyof typeof Ionicons.glyphMap;
   color: string;
   bgColor?: string;
   labelColor?: string;
@@ -100,9 +100,9 @@ export interface MetricCardItem {
 
 export interface MetricCardsProps {
   items: MetricCardItem[];
-  /** `grid`: tarjetas de resumen; `compact`: tinted strip; `animated`: estilo caja; `row`: fila pareja. */
+
   variant?: 'grid' | 'compact' | 'animated' | 'row';
-  /** Columnas de la grilla. Por defecto respeta el breakpoint de tablet. */
+
   columns?: number;
   cardBg?: string;
   borderColor?: string;
@@ -124,7 +124,6 @@ export interface MetricCardProps {
   index?: number;
 }
 
-/** Tarjeta individual con animación de entrada (antes `caja/MetricCard`). */
 export function MetricCard({
   label,
   value,
@@ -171,10 +170,6 @@ export function MetricCard({
   );
 }
 
-/**
- * Grilla de métricas. Un solo componente para los cuatro diseños que antes se
- * repetían en ventas, pedidos, clientes, caja y horas extras.
- */
 export function MetricCards({
   items,
   variant = 'grid',
@@ -204,22 +199,24 @@ export function MetricCards({
       {items.map((item, index) => {
         const content = (
           <>
-            <View
-              style={[
-                styles.iconBox,
-                variant === 'animated' && styles.animatedIconBox,
-                {
-                  backgroundColor:
-                    item.bgColor ?? `${item.color}${variant === 'compact' ? '14' : '18'}`,
-                },
-              ]}
-            >
-              <Ionicons
-                name={item.icon}
-                size={variant === 'compact' ? 16 : variant === 'row' ? 18 : 18}
-                color={item.color}
-              />
-            </View>
+            {item.icon && (
+              <View
+                style={[
+                  styles.iconBox,
+                  variant === 'animated' && styles.animatedIconBox,
+                  {
+                    backgroundColor:
+                      item.bgColor ?? `${item.color}${variant === 'compact' ? '14' : '18'}`,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={item.icon}
+                  size={variant === 'compact' ? 16 : variant === 'row' ? 18 : 18}
+                  color={item.color}
+                />
+              </View>
+            )}
             <Text
               style={[
                 styles.label,

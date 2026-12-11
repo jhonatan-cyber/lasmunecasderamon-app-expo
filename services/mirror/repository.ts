@@ -10,36 +10,26 @@ export interface MirrorRecord<T> {
 }
 
 export interface MirrorWriteOptions {
-    /** De dónde vino el dato (endpoint o pantalla), para diagnóstico. */
+
     source?: string;
     syncedAt?: number;
 }
 
 export interface MirrorReadOptions {
-    /**
-     * Antigüedad máxima aceptable del espejo cuando NO hay red. Sin valor, el
-     * dato guardado se usa sin importar cuánto tiempo pasó.
-     */
-    maxAgeMs?: number;
-    /**
-     * Inyectable en tests; por defecto la conectividad unificada.
-     *
-     * Pregunta **solo si está confirmado que no hay red**, no si hay: en
-     * `unknown` (arranque, antes de que `expo-network` conteste) hay que
-     * intentar la red igual. Al revés, la app que arranca sin saber su red
-     * fallaría con «sin conexión y sin datos guardados» en vez de pedir el dato.
-     */
-    isOffline?: () => boolean;
-    /** Se invoca cuando el espejo salvó la lectura tras fallar la red. */
+
+maxAgeMs?: number;
+
+isOffline?: () => boolean;
+
     onFallback?: (error: Error) => void;
 }
 
 export interface MirrorReadResult<T> {
     data: T;
-    /** `true` si el dato viene del espejo local y no del servidor. */
+
     fromCache: boolean;
     syncedAt: number;
-    /** Error de red que provocó el fallback; `null` si la lectura fue limpia. */
+
     error: Error | null;
 }
 
@@ -48,7 +38,6 @@ export type MirrorFallbackDecision =
     | { action: 'cached' }
     | { action: 'fail' };
 
-/** Sin red y sin nada guardado para esa clave. */
 export class OfflineCacheMissError extends Error {
     readonly code = 'OFFLINE_CACHE_MISS';
     readonly key: string;
@@ -60,15 +49,6 @@ export class OfflineCacheMissError extends Error {
     }
 }
 
-/**
- * Decide qué hacer ante una lectura. Puro y explícito:
- *
- * - con red → siempre se consulta al servidor (el espejo es respaldo, no caché
- *   de escritura diferida);
- * - sin red → sirve el espejo si existe y respeta `maxAgeMs`;
- * - sin red y sin espejo útil → falla, para que la pantalla muestre que no hay
- *   datos en vez de una lista vacía silenciosa.
- */
 export function decideMirrorFallback(input: {
     online: boolean;
     hasCache: boolean;
@@ -128,12 +108,7 @@ export function createMirrorRepository(
         }
     };
 
-    /**
-     * Lectura tolerante: si el almacén local no está disponible (build web sin
-     * SQLite, base corrupta) el espejo se comporta como si no tuviera nada y la
-     * pantalla sigue funcionando contra la red.
-     */
-    const readFirst = <T>(source: string, params: MirrorParam[] = []): T | null => {
+const readFirst = <T>(source: string, params: MirrorParam[] = []): T | null => {
         try {
             return driver.getFirst<T>(source, params);
         } catch (error) {
@@ -157,7 +132,7 @@ export function createMirrorRepository(
                 source: row.source ?? null,
             };
         } catch (error) {
-            // Un payload corrupto no puede tumbar la pantalla: se descarta.
+
             logger.warn('Espejo local: payload ilegible, se descarta', { key, error });
             remove(key);
             return null;
@@ -181,9 +156,8 @@ export function createMirrorRepository(
         fetcher: () => Promise<T>,
         read: MirrorReadOptions = {}
     ): Promise<MirrorReadResult<T>> => {
-        // `unknown` cuenta como "quizá hay red": solo el offline confirmado
-        // habilita servir el espejo sin preguntarle al servidor.
-        const offline = (read.isOffline ?? isOffline)();
+
+const offline = (read.isOffline ?? isOffline)();
         const originalOwner = owner();
         const cached = get<T>(key);
         const cacheAgeMs = cached ? now() - cached.syncedAt : null;
@@ -206,18 +180,15 @@ export function createMirrorRepository(
         try {
             const data = await fetcher();
             if (options.ownerId && originalOwner !== owner()) throw new Error('La sesión cambió durante la consulta.');
-            // Una sola lectura del reloj: si se sellara al guardar y se informara
-            // otra, la pantalla mostraría una antigüedad que no es la que quedó
-            // escrita en el espejo.
-            const syncedAt = now();
+
+const syncedAt = now();
             put(key, data, { syncedAt });
             return { data, fromCache: false, syncedAt, error: null };
         } catch (error) {
             const failure = error instanceof Error ? error : new Error(String(error));
             if (cached && (!options.ownerId || originalOwner === owner())) {
-                // Con red pero servidor caído: mejor dato viejo que pantalla roja,
-                // y el error queda expuesto para que la UI avise.
-                read.onFallback?.(failure);
+
+read.onFallback?.(failure);
                 logger.warn('Espejo local: servidor inaccesible, se usa el dato guardado', {
                     key,
                     error: failure,

@@ -52,7 +52,7 @@ vi.mock("@/hooks/useAccentColor", () => ({
 vi.mock("@/hooks/useResponsiveMetrics", () => ({
   useResponsiveMetrics: () => ({ isTablet: false, isLandscape: false }),
 }));
-vi.mock("@/hooks/useGarzonProductos", () => ({
+vi.mock("@/features/pedidos/hooks/useGarzonProductos", () => ({
   useGarzonProductos: () => hookResult,
 }));
 vi.mock("@/components/shared/VirtualizedList", () => ({
@@ -73,7 +73,7 @@ vi.mock("@/components/shared/EmployeeListError", () => ({
 vi.mock("@/components/garzon/GarzonOfflineBanner", () => ({
   GarzonOfflineBanner: () => null,
 }));
-vi.mock("@/components/garzon/productos", () => ({
+vi.mock("@/features/pedidos/components", () => ({
   GarzonCartBar: () => null,
   GarzonProductosModales: () => null,
 }));

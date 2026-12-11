@@ -1,10 +1,5 @@
-/**
- * Tipos del módulo de caja.
- *
- * El servidor manda campos adicionales según el turno (corte, prepago, etc.),
- * por eso se conserva un índice abierto: el código puede leer los campos
- * conocidos con tipos seguros sin perder los nuevos.
- */
+
+
 export interface CajaInfo {
     id_caja?: string | number;
     fecha_apertura?: string;
@@ -19,7 +14,7 @@ export interface CajaStats {
     cantidad_ventas?: number;
     total_servicios?: number;
     cantidad_servicios?: number;
-    /** Cargas de saldo prepago hechas durante el turno. */
+
     prepago_cargado?: number;
     prepago?: number;
     saldo_clientes_pendiente?: number;
@@ -33,7 +28,7 @@ export interface CajaStats {
     total_anticipo?: number;
     total_devoluciones?: number;
     monto_apertura?: number;
-    /** Monto con que se cerraría descontando saldos prepago de clientes. */
+
     monto_cierre_previsto?: number;
     prepago_pendiente_clientes?: number;
     cierre_pendiente?: boolean;

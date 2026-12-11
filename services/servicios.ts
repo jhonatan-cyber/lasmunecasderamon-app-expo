@@ -35,7 +35,6 @@ export interface ServiciosListado {
   message?: string;
 }
 
-/** Unifica la forma de `/services` y `/services/user` en la entidad `Servicio`. */
 export function mapServicio(raw: any): Servicio {
   const anfitrionasIds = listaDeTexto(raw?.anfitrionas_ids);
   const anfitrionasNombres = listaDeTexto(
@@ -119,7 +118,6 @@ export function mapServicio(raw: any): Servicio {
   };
 }
 
-/** Convierte un servicio ya finalizado al formato `Timer` que consume la lista. */
 export function servicioATimer(servicio: Servicio): Timer {
   return {
     id: String(servicio.id_servicio),
@@ -162,10 +160,10 @@ export function servicioATimer(servicio: Servicio): Timer {
 export interface ListarServiciosParams {
   page?: number;
   limit?: number;
-  /** `true` = finalizados/anulados, `false` = en curso, `undefined` = todos. */
+
   all?: boolean;
   estado?: number;
-  /** Filtra por caja/turno. */
+
   caja_id?: string;
 }
 
@@ -238,6 +236,18 @@ export const serviciosService = {
     };
   },
 
+raw: <T = unknown>(id: string | number, signal?: AbortSignal) =>
+    apiClientSafe<T>(`/services/${id}`, { signal }),
+
+userServices: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/services/user', { signal }),
+
+updateHostesses: (id: string | number, usuarios: (string | number)[]) =>
+    apiClientSafe(`/services/${id}/hostesses`, {
+      method: 'PATCH',
+      body: JSON.stringify({ usuarios }),
+    }),
+
   async actualizarEstado(id: string | number, estado: number) {
     return actualizarServicio(id, { estado });
   },
@@ -272,8 +282,7 @@ export const serviciosService = {
     };
   },
 
-  /** Solicitud de servicio (garzón/barman). Esta ruta no soporta idempotencia. */
-  async crearSolicitud(payload: SolicitudServicioCreateType) {
+async crearSolicitud(payload: SolicitudServicioCreateType) {
     const res = await apiClientSafe<{ id?: string | number }>(
       '/service-requests',
       {

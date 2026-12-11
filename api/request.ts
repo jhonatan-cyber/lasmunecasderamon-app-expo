@@ -2,29 +2,30 @@ import type { ApiRes } from "@/types/api";
 import { createQueueId } from "@/utils/ids";
 import logger from "@/utils/logger";
 import { API_URL } from "./base-url";
+import { applyAuthHeaders, renewSession } from "./auth-interceptor";
+import { RetryExhaustedError } from "./errors";
+import { logApiCall } from "./log";
 import {
-  attachHttpDetails,
-  ForbiddenError,
-  InvalidResponseError,
-  NetworkError,
-  RetryExhaustedError,
-  TimeoutError,
-  UnauthorizedError,
-} from "./errors";
-import { delay, shouldRetry } from "./retry";
+  forbiddenError,
+  httpError,
+  normalizeRequestError,
+  readResponseBody,
+  unauthorizedError,
+} from "./response";
 import {
-  ensureTokenInMemory,
-  getTokenInMemoryAsync,
+  DEFAULT_TIMEOUT_MS,
+  RETRY_HTTP_DELAY_MS,
+  defaultRetryCount,
+  delay,
+  retryBackoffMs,
+  shouldRetry,
+} from "./retry";
+import {
   notifyForbidden,
   notifySessionConfirmed,
-  notifyUnauthorized,
-  refreshAccessToken
+  notifyUnauthorized
 } from "./token";
 
-/**
- * Combina un AbortSignal externo con un controller interno.
- * Cuando cualquiera de los dos se aborta, el combinedSignal también se aborta.
- */
 function combineSignals(
   externalSignal: AbortSignal | null | undefined,
   internalController: AbortController,
@@ -33,8 +34,7 @@ function combineSignals(
     return { signal: internalController.signal, cleanup: () => {} };
   }
 
-  // Si el external ya está abortado, abortamos el interno inmediatamente
-  if (externalSignal.aborted) {
+if (externalSignal.aborted) {
     internalController.abort();
     return { signal: internalController.signal, cleanup: () => {} };
   }
@@ -50,51 +50,17 @@ function combineSignals(
     },
   };
 }
-/**
- * Error con la misma forma que produce `fetch` al abortar. En React Native el
- * corte a mitad del cuerpo no llega como `AbortError`: el texto queda
- * incompleto y el parseo falla con un `SyntaxError`, que se confundiría con una
- * respuesta del servidor realmente inválida.
- */
-const abortError = (): Error =>
-  Object.assign(new Error('Petición abortada'), { name: 'AbortError' });
 
-const logApiCall = (
-  requestId: string,
-  endpoint: string,
-  attempt: number,
-  maxRetries: number,
-  status?: number,
-  error?: any,
-  durationMs?: number,
-) => {
-  const logEntry = {
-    requestId,
-    endpoint,
-    url: `${API_URL}${endpoint}`,
-    attempt: attempt + 1,
-    maxRetries: maxRetries + 1,
-    status,
-    error: error
-      ? {
-          message: error.message,
-          code: error.code,
-          name: error.name,
-          type: error.type,
-          stack: error.stack,
-        }
-      : undefined,
-    durationMs,
-  };
+const METODOS_CON_CUERPO = ["POST", "PUT", "PATCH"];
 
-  logger.debug("API call", logEntry);
-};
+const tieneCuerpo = (method?: string) =>
+  METODOS_CON_CUERPO.includes(method?.toUpperCase() || "");
 
 export const apiClient = async <T = ApiRes<unknown>>(
   endpoint: string,
   options: RequestInit & { timeout?: number; retries?: number } = {},
 ): Promise<T> => {
-  const defaultRetries = __DEV__ ? 1 : 3;
+  const defaultRetries = defaultRetryCount();
   const {
     timeout: customTimeout,
     retries: maxRetries = defaultRetries,
@@ -114,50 +80,15 @@ export const apiClient = async <T = ApiRes<unknown>>(
     headers.set("Content-Type", "application/json");
   }
 
-  const tokenInMemory = await ensureTokenInMemory();
+  await applyAuthHeaders(headers, requestId);
 
-  if (tokenInMemory) {
-    headers.set("Authorization", `Bearer ${tokenInMemory}`);
-    logger.debug("API token loaded", { hasToken: true, requestId });
-  } else {
-    logger.debug("API token loaded", { hasToken: false, requestId });
-  }
-
-  // Idempotencia global: todo POST/PUT/PATCH lleva x-idempotency-key estable
-  // durante sus reintentos. Si el timeout deja la respuesta en el aire y el
-  // retry reenvía, el servidor deduplica en vez de cobrar dos veces. No se
-  // pisa una clave ya puesta (outbox pone la suya por intención).
-  // FormData queda fuera: el upload con reintento lo gestiona su propio flujo.
-  if (
-    ["POST", "PUT", "PATCH"].includes(fetchOptions.method?.toUpperCase() || "") &&
-    !isFormData &&
-    !headers.has("x-idempotency-key")
-  ) {
+if (tieneCuerpo(fetchOptions.method) && !isFormData && !headers.has("x-idempotency-key")) {
     headers.set("x-idempotency-key", createQueueId());
-  }
-
-  let finalBody = fetchOptions.body;
-  if (
-    ["POST", "PUT", "PATCH"].includes(options.method?.toUpperCase() || "") &&
-    typeof fetchOptions.body === "string"
-  ) {
-    try {
-      const bodyObj = JSON.parse(fetchOptions.body);
-
-      if (
-        typeof bodyObj === "object" &&
-        bodyObj !== null &&
-        !bodyObj.device_date
-      ) {
-        bodyObj.device_date = new Date().toISOString();
-        finalBody = JSON.stringify(bodyObj);
-      }
-    } catch {}
   }
 
   const config: RequestInit = {
     ...fetchOptions,
-    body: finalBody,
+    body: fetchOptions.body,
     headers,
   };
 
@@ -169,11 +100,10 @@ export const apiClient = async <T = ApiRes<unknown>>(
     const controller = new AbortController();
     const timeoutId = setTimeout(
       () => controller.abort(),
-      customTimeout ?? 10000,
+      customTimeout ?? DEFAULT_TIMEOUT_MS,
     );
 
-    // Combinar signal externo (de AbortController del hook) con timeout interno
-    const { signal: combinedSignal, cleanup: cleanupSignals } = combineSignals(
+const { signal: combinedSignal, cleanup: cleanupSignals } = combineSignals(
       (config as any).signal,
       controller,
     );
@@ -183,36 +113,22 @@ export const apiClient = async <T = ApiRes<unknown>>(
         ...config,
         signal: combinedSignal,
       });
-      const durationMs = Date.now() - startTime;
+      const data = await readResponseBody(response, () => controller.signal.aborted);
 
-      const data = response.status === 204 ? {} : await response.json().catch((error: unknown) => {
-        if ((error as Error)?.name === 'AbortError') throw error;
-        // Si el corte fue del cliente (timeout) mientras llegaba el cuerpo, el
-        // motivo es el tiempo agotado: el JSON "inválido" es la consecuencia.
-        if (controller.signal.aborted) throw abortError();
-        if (response.ok) throw new InvalidResponseError();
-        return {};
-      });
+      const durationMs = Date.now() - startTime;
       clearTimeout(timeoutId);
       cleanupSignals();
 
       if (response.status === 401) {
-        // Intentar refresh token automático (excepto para el propio endpoint de refresh)
-        if (!sessionRetried && !endpoint.includes('/auth/refresh') && !endpoint.includes('/auth/login')) {
-          const currentToken = await getTokenInMemoryAsync();
-          const refreshed = (currentToken && headers.get('Authorization') !== `Bearer ${currentToken}`)
-            || await refreshAccessToken();
-          if (refreshed) {
-            sessionRetried = true;
-            // Token renovado — actualizar header y reintentar
-            const newToken = await getTokenInMemoryAsync();
-            headers.set('Authorization', `Bearer ${newToken}`);
-            config.headers = headers;
-            logApiCall(requestId, endpoint, attempt, maxRetries, response.status, undefined, durationMs);
-            // El reenvío de sesión tiene su propio presupuesto, incluso con retries=0.
-            attempt--;
-            continue;
-          }
+        const refreshed = await renewSession(headers, endpoint, sessionRetried);
+
+        if (refreshed) {
+          sessionRetried = true;
+          config.headers = headers;
+          logApiCall(requestId, endpoint, attempt, maxRetries, response.status, undefined, durationMs);
+
+          attempt--;
+          continue;
         }
 
         notifyUnauthorized();
@@ -225,23 +141,14 @@ export const apiClient = async <T = ApiRes<unknown>>(
           undefined,
           durationMs,
         );
-        throw new UnauthorizedError(
-          data.error || data.message || "Sesión inválida o expirada",
-        );
+        throw unauthorizedError(data);
       }
 
       if (response.status === 403) {
-        // Autenticado pero sin permiso: no es un token vencido (no se reintenta
-        // ni se renueva), suele ser rol revocado/borrado. Se avisa para que el
-        // authStore revalide la sesión contra /auth/me.
-        logApiCall(requestId, endpoint, attempt, maxRetries, response.status, undefined, durationMs);
+
+logApiCall(requestId, endpoint, attempt, maxRetries, response.status, undefined, durationMs);
         notifyForbidden();
-        const serverMessage =
-          data.message || data.error || "Sin permiso para esta acción";
-        throw attachHttpDetails(new ForbiddenError(serverMessage), {
-          status: response.status,
-          body: data,
-        });
+        throw forbiddenError(response, data);
       }
 
       if (!response.ok) {
@@ -255,16 +162,7 @@ export const apiClient = async <T = ApiRes<unknown>>(
             undefined,
             durationMs,
           );
-
-          const serverMessage =
-            data.message || data.error || `Error ${response.status}`;
-          // El status y el cuerpo viajan con el error: `message` suele ser el
-          // genérico ("Error de validación") y el motivo útil está adentro.
-          throw attachHttpDetails(new Error(serverMessage), {
-            status: response.status,
-            body: data,
-            retryAfter: response.headers.get("Retry-After") ?? undefined,
-          });
+          throw httpError(response, data);
         }
         lastError = new Error(
           data.error || data.message || "Error en la petición API",
@@ -279,7 +177,7 @@ export const apiClient = async <T = ApiRes<unknown>>(
           durationMs,
         );
         if (attempt < maxRetries) {
-          await delay(500);
+          await delay(RETRY_HTTP_DELAY_MS);
           continue;
         }
       }
@@ -293,9 +191,8 @@ export const apiClient = async <T = ApiRes<unknown>>(
         undefined,
         durationMs,
       );
-      // Respuesta 2xx: el servidor reconoció la sesión. Es lo que reinicia la
-      // ventana de gracia del modo offline (no el mero paso del tiempo).
-      notifySessionConfirmed();
+
+notifySessionConfirmed();
       return data as T;
     } catch (err: any) {
       clearTimeout(timeoutId);
@@ -305,26 +202,12 @@ export const apiClient = async <T = ApiRes<unknown>>(
 
       if (!shouldRetry(err) || attempt === maxRetries) {
         logApiCall(requestId, endpoint, attempt, maxRetries, undefined, err, durationMs);
-        if (err?.name === "AbortError") throw new TimeoutError();
-
-        if (
-          err instanceof UnauthorizedError ||
-          err instanceof TimeoutError ||
-          err instanceof NetworkError
-        )
-          throw err;
-        if (!err.type || err.type === "fetch-failed") {
-          if (err.message && !err.message.toLowerCase().includes("fetch")) {
-            throw err;
-          }
-          throw new NetworkError();
-        }
-        throw err;
+        throw normalizeRequestError(err);
       }
 
       logApiCall(requestId, endpoint, attempt, maxRetries, undefined, err, durationMs);
       if (attempt < maxRetries) {
-        await delay(Math.min(1000 * 2 ** attempt, 10000));
+        await delay(retryBackoffMs(attempt));
       }
     }
   }

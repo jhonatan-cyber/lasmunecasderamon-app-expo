@@ -139,7 +139,7 @@ describe('cuentaUtils', () => {
       const result = buildCommissionPreview(items, hostesses);
 
       expect(result.totalCommission).toBe(250);
-      // En no-champán cada anfitriona recibe la comisión completa del item
+
       expect(result.assignedCommission).toBe(450);
       expect(result.hostessDistribution).toHaveLength(2);
       const luz = result.hostessDistribution.find(h => h.id === '2');

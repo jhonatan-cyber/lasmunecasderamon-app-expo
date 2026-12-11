@@ -3,7 +3,7 @@ import { useFocusEffect } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { File } from "expo-file-system";
 import { eventBus } from "@/utils/eventBus";
-import { apiClientSafe } from "@/api/client";
+import { usersService } from "@/services";
 import { useAuthStore, type User } from "@/store/authStore";
 import type { UserProfileResponse } from "@/types/api";
 
@@ -31,7 +31,7 @@ export function useProfile() {
 
   const fetchProfile = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await apiClientSafe<UserProfileResponse>("/users/profile", { signal });
+      const res = await usersService.getProfile<UserProfileResponse>(signal);
       const profile = res.data;
       if (res.success && profile) {
         await updateProfile(profile, { localOnly: true });
@@ -45,9 +45,8 @@ export function useProfile() {
         }));
       }
     } catch (error) {
-      // Refresh de fondo: sin red/timeout/401 usa los datos cacheados del
-      // store en silencio (fetchError solo reporta lo inesperado).
-      logger.fetchError(error, { context: "useProfile:fetchProfile" });
+
+logger.fetchError(error, { context: "useProfile:fetchProfile" });
     } finally {
       setLoading(false);
     }
@@ -67,8 +66,7 @@ export function useProfile() {
     };
     loadData();
 
-    // Real-time profile updates via SSE — reemplaza polling
-    const sub = eventBus.addListener('sse_event', (payload: any) => {
+const sub = eventBus.addListener('sse_event', (payload: any) => {
       if (
         payload.type === 'profile_updated' &&
         String(payload.data?.userId) === String(userId)
@@ -155,15 +153,12 @@ export function useProfile() {
         form.append("foto", image, image.name);
       }
 
-      const res = await apiClientSafe<UserProfileResponse>("/users", {
-        method: "PUT",
-        body: form,
-      });
+      const res = await usersService.update<UserProfileResponse>(form);
 
       if (res.success) {
         const d = res.data || {};
         if (formData.image) {
-          const persisted = await apiClientSafe<UserProfileResponse>("/users/profile");
+          const persisted = await usersService.getProfile<UserProfileResponse>();
           if (!d.foto || !persisted.success || persisted.data?.foto !== d.foto) {
             throw new Error("No se pudo confirmar que la foto quedó guardada. Vuelve a intentarlo.");
           }

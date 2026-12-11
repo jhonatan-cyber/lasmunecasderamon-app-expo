@@ -24,15 +24,9 @@ export interface ErrorStateProps {
     retryLabel?: string;
     onRetry?: () => void;
     style?: StyleProp<ViewStyle>;
-    /**
-     * `full` (por defecto) ocupa la pantalla; `inline` es una banda compacta
-     * para errores dentro de una lista. Antes cada pantalla pintaba su propia
-     * tarjeta de error, con colores distintos y en algunos casos solo para
-     * modo claro.
-     */
-    variant?: 'full' | 'inline';
-}
 
+variant?: 'full' | 'inline';
+}
 
 export const ErrorState: React.FC<ErrorStateProps> = ({
     icon = 'alert-circle-outline',
@@ -54,11 +48,10 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         onRetry?.();
     };
 
-    // Animación de flotar en el ícono de error (desactivado con reducedMotion)
-    const floatValue = useSharedValue(0);
+const floatValue = useSharedValue(0);
     useEffect(() => {
         if (reducedMotion) {
-            // Sin animación de flotar cuando el usuario prefiere movimiento reducido.
+
             floatValue.value = 0;
             return;
         }
@@ -76,8 +69,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         transform: [{ translateY: floatValue.value }],
     }));
 
-    // Glow neón en modo oscuro para el ícono
-    const iconNeonGlow = isDark ? {
+const iconNeonGlow = isDark ? {
         shadowColor: errorColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.4,
@@ -85,8 +77,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         elevation: 4,
     } : {};
 
-    // Glow neón en el botón de acción en modo oscuro
-    const buttonNeonGlow = isDark && onRetry ? {
+const buttonNeonGlow = isDark && onRetry ? {
         shadowColor: accentColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.4,
@@ -231,8 +222,7 @@ const styles = StyleSheet.create({
         fontFamily: FontFamily.bold,
     },
 
-    // Variante inline: banda compacta sobre una lista.
-    inlineContainer: {
+inlineContainer: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,

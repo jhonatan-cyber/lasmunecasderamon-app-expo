@@ -10,6 +10,8 @@ describe('adminGate — rutas exclusivas de administrador', () => {
   it('reconoce las pantallas de consulta del administrador', () => {
     expect(rutaExigeAdmin(['(app)', 'cajero', 'asistencia-local'])).toBe(true);
     expect(rutaExigeAdmin(['(app)', 'cajero', 'compras'])).toBe(true);
+    expect(rutaExigeAdmin(['(app)', 'cajero', 'nueva-compra'])).toBe(true);
+    expect(rutaExigeAdmin(['(app)', 'cajero', 'reposicion'])).toBe(true);
     expect(rutaExigeAdmin(['(app)', 'cajero', 'pagos'])).toBe(true);
     expect(rutaExigeAdmin(['(app)', 'cajero', 'anticipos-admin'])).toBe(true);
   });
@@ -25,6 +27,8 @@ describe('adminGate — rutas exclusivas de administrador', () => {
       'configuracion-asistencia',
       'asistencia-local',
       'compras',
+      'nueva-compra',
+      'reposicion',
       'pagos',
       'anticipos-admin',
     ]);

@@ -2,10 +2,6 @@ import { Tabs, type TabItem } from '@/components/ui/Tabs';
 
 export type FilterTabItem<T extends string> = TabItem<T>;
 
-/**
- * Etiqueta especial para el tab de filtro de fechas.
- * Cuando un tab tiene esta key, `onDateFilterPress` se invoca en lugar de `onTabPress`.
- */
 const DATE_FILTER_KEY = 'dateFilter';
 
 type FilterTabsProps<T extends string> = {
@@ -16,24 +12,17 @@ type FilterTabsProps<T extends string> = {
   cardBg: string;
   textSecondary: string;
   borderColor: string;
-  /** Text color on active tab; defaults to readable color over accentColor */
+
   accentText?: string;
-  /**
-   * `false` disables the slide. By default tabs keep full label width and
-   * only slide when they don't fit, stretching evenly when they do.
-   */
-  scrollable?: boolean;
-  /** Center the tabs and let them wrap into extra rows instead of sliding */
+
+scrollable?: boolean;
+
   wrap?: boolean;
-  /** Optional leading children rendered before the tabs (e.g. a date filter button) */
+
   leadingChildren?: React.ReactNode;
-  /**
-   * Si se proporciona, agrega automáticamente un tab de filtro de fechas
-   * con icono `calendar-outline` al final de la lista de tabs.
-   * El tab no cambia el filtro activo; en su lugar, invoca `onDateFilterPress`.
-   */
-  dateFilterLabel?: string;
-  /** Se invoca cuando se presiona el tab de filtro de fechas. */
+
+dateFilterLabel?: string;
+
   onDateFilterPress?: () => void;
 };
 
@@ -52,7 +41,7 @@ export function FilterTabs<T extends string>({
   dateFilterLabel,
   onDateFilterPress,
 }: FilterTabsProps<T>) {
-  // Construir la lista de tabs con el tab de fechas opcional
+
   const allTabs: (FilterTabItem<T> | FilterTabItem<typeof DATE_FILTER_KEY>)[] = [
     ...tabs,
     ...(dateFilterLabel && onDateFilterPress

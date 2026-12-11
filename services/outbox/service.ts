@@ -165,7 +165,7 @@ export interface OutboxService {
     flush: () => Promise<FlushSummary>;
     list: () => OutboxIntent[];
     listUnresolved: () => OutboxIntent[];
-    /** Lista cacheada y estable; es el `getSnapshot` del store. */
+
     getSnapshot: () => OutboxIntent[];
     pendingCount: () => number;
     unownedCount: () => number;
@@ -184,7 +184,7 @@ export function isRetryableError(error: unknown): boolean {
     if (httpDetailsOf(error)) return false;
 
     const message = error instanceof Error ? error.message : String(error);
-    // `apiClient` envuelve los fallos de red en errores genéricos con este texto.
+
     return /fetch|network|timeout|timed out|abort/i.test(message);
 }
 

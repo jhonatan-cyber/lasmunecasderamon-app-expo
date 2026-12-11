@@ -15,11 +15,11 @@ vi.mock('react-native', () => ({
   useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }),
 }));
 
-vi.mock('@/api/client', () => ({
+vi.mock('@/api/base-url', () => ({
   BASE_URL: 'http://localhost:3000',
 }));
 
-vi.mock('@/components/anfitriona/AttendanceCodeDisplay', () => ({
+vi.mock('@/features/asistencia/components/AttendanceCodeDisplay', () => ({
   AttendanceCodeDisplay: () => <div>CODIGO_ASISTENCIA</div>,
 }));
 

@@ -1,16 +1,5 @@
-/* global __dirname, Buffer */
-/**
- * analyze-bundle.js
- *
- * Reads the Metro-generated source map (.js.map) from the last production
- * build and prints a size breakdown by dependency / source directory.
- *
- * Usage:
- *   node ./scripts/analyze-bundle.js
- *
- * Requires:
- *   A recent `expo export --platform web --dump-sourcemap` build in dist/
- */
+
+
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -24,7 +13,7 @@ main().catch((err) => {
 });
 
 async function main() {
-  // ── 1. Find the entry .js.map file ────────────────────────────────
+
   const files = fs.readdirSync(WEB_JS);
   const mapFile = files.find(
     (f) => f.startsWith('entry') && f.endsWith('.js.map'),
@@ -46,8 +35,7 @@ async function main() {
   const raw = fs.readFileSync(mapPath, 'utf8');
   const map = JSON.parse(raw);
 
-  // ── 2. Warn if sourcesContent is missing ──────────────────────────
-  if (!map.sourcesContent) {
+if (!map.sourcesContent) {
     console.error(
       '❌ Source map has no sourcesContent. Ensure the build ran with' +
         ' `--dump-sourcemap`.',
@@ -55,8 +43,7 @@ async function main() {
     process.exit(1);
   }
 
-  // ── 3. Aggregate by top-level directory ───────────────────────────
-  const groups = new Map(); // groupName → { bytes, files }
+const groups = new Map();
   const ownSourceRoots = new Set([
     'api',
     'app',
@@ -76,18 +63,16 @@ async function main() {
 
     const bytes = Buffer.byteLength(content, 'utf8');
 
-    // Normalise path separators to forward slash
-    const normalised = src
+const normalised = src
       .replace(/\\/g, '/')
       .replace(/^\/+/, '')
       .replace(/^(?:\.\.\/)+/, '');
 
-    // Determine group
-    let group;
+let group;
     const firstSegment = normalised.split('/')[0];
 
     if (normalised.startsWith('node_modules/')) {
-      // node_modules/<package>/...
+
       const parts = normalised.split('/');
       group = 'node_modules/' + (parts[1] || '?');
       if (parts[1] && parts[1].startsWith('@')) {
@@ -109,8 +94,7 @@ async function main() {
 
   const totalBytes = [...groups.values()].reduce((s, g) => s + g.bytes, 0);
 
-  // ── 4. Print report ───────────────────────────────────────────────
-  const bar = (pct) => {
+const bar = (pct) => {
     const w = 30;
     const filled = Math.round((pct / 100) * w);
     return '█'.repeat(filled) + '░'.repeat(w - filled);
@@ -148,8 +132,7 @@ async function main() {
   console.log(`  ${'TOTAL'.padEnd(44)} ${(totalBytes / 1024).toFixed(1).padStart(7)} KB`);
   console.log('');
 
-  // ── 5. Top 20 individual files ────────────────────────────────────
-  const fileSizes = [];
+const fileSizes = [];
   for (let i = 0; i < map.sources.length; i++) {
     const content = map.sourcesContent[i];
     if (!content) continue;
@@ -176,8 +159,7 @@ async function main() {
   console.log('══════════════════════════════════════════════════');
   console.log('');
 
-  // ── 6. Save report as JSON for CI / downstream tooling ────────────
-  const report = {
+const report = {
     generatedAt: new Date().toISOString(),
     bundleSize: jsSize,
     gzipSize,

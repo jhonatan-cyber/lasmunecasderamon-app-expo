@@ -1,7 +1,7 @@
 import { useAccentColor } from "@/hooks/useAccentColor";
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback,useMemo,useState } from "react";
-import { Pressable,StyleSheet,Text,View } from "react-native";
+import { PanResponder,Pressable,StyleSheet,Text,View } from "react-native";
 import { IconButton } from "@/components/ui/IconButton";
 import { BorderRadius } from '@/constants/spacing';
 import { FontFamily } from '@/constants/fonts';
@@ -18,6 +18,8 @@ interface PremiumCalendarProps {
   onDateToggle: (dateStr: string) => void;
   currentMonth?: Date;
   onMonthChange?: (date: Date) => void;
+
+  fill?: boolean;
 }
 
 const WEEKDAYS = ["D", "L", "M", "M", "J", "V", "S"];
@@ -28,6 +30,7 @@ export const PremiumCalendar = ({
   onDateToggle,
   currentMonth: propCurrentMonth,
   onMonthChange,
+  fill = false,
 }: PremiumCalendarProps) => {
   const {
     accentColor,
@@ -40,15 +43,50 @@ export const PremiumCalendar = ({
   const [internalCurrentMonth, setInternalCurrentMonth] = useState(new Date());
 
   const currentMonth = propCurrentMonth || internalCurrentMonth;
-  const setCurrentMonth = (date: Date) => {
-    if (onMonthChange) {
-      onMonthChange(date);
-    } else {
-      setInternalCurrentMonth(date);
-    }
-  };
+  const setCurrentMonth = useCallback(
+    (date: Date) => {
+      if (onMonthChange) {
+        onMonthChange(date);
+      } else {
+        setInternalCurrentMonth(date);
+      }
+    },
+    [onMonthChange],
+  );
 
+const isMonthInFuture = useCallback((date: Date) => {
+    const now = new Date();
+    return (
+      date.getFullYear() > now.getFullYear() ||
+      (date.getFullYear() === now.getFullYear() && date.getMonth() > now.getMonth())
+    );
+  }, []);
 
+  const goToMonth = useCallback(
+    (delta: number) => {
+      const target = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + delta, 1);
+      if (delta > 0 && isMonthInFuture(target)) return;
+      setCurrentMonth(target);
+    },
+    [currentMonth, isMonthInFuture, setCurrentMonth],
+  );
+
+  const canGoNext = !isMonthInFuture(
+    new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1),
+  );
+
+const swipeResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_evt, gesture) =>
+          Math.abs(gesture.dx) > 12 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+        onPanResponderRelease: (_evt, gesture) => {
+          if (gesture.dx <= -50) goToMonth(1);
+          else if (gesture.dx >= 50) goToMonth(-1);
+        },
+      }),
+    [goToMonth],
+  );
 
   const daysInMonth = (date: Date) =>
     new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
@@ -138,9 +176,7 @@ export const PremiumCalendar = ({
     return days;
   }, [currentMonth]);
 
-  // Solo los tipos con eventos del mes en curso: la leyenda no debe listar
-  // categorías que no aparecen en pantalla.
-  const presentTypes = useMemo(() => {
+const presentTypes = useMemo(() => {
     const present = new Set<string>();
     calendarDays.forEach((d) => {
       if (!d.current) return;
@@ -176,7 +212,8 @@ export const PremiumCalendar = ({
 
   return (
     <View
-      style={[styles.calendarCard, { backgroundColor: cardBg, borderColor }]}
+      style={[styles.calendarCard, fill && styles.calendarCardFill, { backgroundColor: cardBg, borderColor }]}
+      {...swipeResponder.panHandlers}
     >
       <View style={styles.calTop}>
         <View style={styles.calMonthBlock}>
@@ -195,15 +232,7 @@ export const PremiumCalendar = ({
           <IconButton
             icon="chevron-back"
             accessibilityLabel="Mes anterior"
-            onPress={() =>
-              setCurrentMonth(
-                new Date(
-                  currentMonth.getFullYear(),
-                  currentMonth.getMonth() - 1,
-                  1,
-                ),
-              )
-            }
+            onPress={() => goToMonth(-1)}
             color={textPrimary}
             size={36}
             iconSize={18}
@@ -212,15 +241,8 @@ export const PremiumCalendar = ({
           <IconButton
             icon="chevron-forward"
             accessibilityLabel="Mes siguiente"
-            onPress={() =>
-              setCurrentMonth(
-                new Date(
-                  currentMonth.getFullYear(),
-                  currentMonth.getMonth() + 1,
-                  1,
-                ),
-              )
-            }
+            onPress={() => goToMonth(1)}
+            disabled={!canGoNext}
             color={textPrimary}
             size={36}
             iconSize={18}
@@ -240,7 +262,7 @@ export const PremiumCalendar = ({
         ))}
       </View>
 
-      <View style={styles.daysGrid}>
+      <View style={[styles.daysGrid, fill && styles.daysGridFill]}>
         {calendarDays.map((d, i) => {
           const isSelected = isDateSelected(d.day, d.month, d.year);
           const isToday =
@@ -262,7 +284,7 @@ export const PremiumCalendar = ({
           return (
             <Pressable
               key={i}
-              style={styles.dayCell}
+              style={[styles.dayCell, fill && styles.dayCellFill]}
               onPress={() => handleDatePress(d.day, d.month, d.year)}
               accessibilityLabel={d.accessibilityLabel}
               accessibilityRole="button"
@@ -364,6 +386,10 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     elevation: 3,
   },
+  calendarCardFill: {
+    flex: 1,
+    marginBottom: 0,
+  },
   calTop: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -395,11 +421,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
   },
+  daysGridFill: {
+    flex: 1,
+    alignContent: "stretch",
+  },
   dayCell: {
     width: "14.2857%",
-    height: 46,
+    minHeight: 46,
     alignItems: "center",
     justifyContent: "center",
+  },
+  dayCellFill: {
+    minHeight: 38,
   },
   dayInner: {
     width: 38,

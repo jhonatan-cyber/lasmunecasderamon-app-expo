@@ -3,27 +3,8 @@ import { apiClientSafe } from "@/api/client";
 import { useCartStore } from "@/store/cartStore";
 import { OrderCreateSchema } from "@lasmunecasderamon/validations";
 
-// Vitest hoistea `vi.mock` por encima de los imports: el store recibe el mock.
 vi.mock("@/api/client", () => ({ apiClientSafe: vi.fn() }));
 
-/**
- * Contrato del pedido entre la app y el dashboard.
- *
- * El servidor valida `POST /api/orders` con
- * `lasmunecasderamon-dashboard/lib/business/schemas/order.ts` → `OrderCreateSchema`.
- * Un payload que no lo cumpla recibe 400: `withRoute` lo traduce a "Error de
- * validación de datos" y el outbox archiva la intención como `fallida` (un 4xx no
- * se reintenta), así que el pedido se pierde para la operación.
- *
- * El servidor y la app mantienen dos copias del esquema (repos distintos), y por
- * eso se desincronizaron: el dashboard pasó a exigir `metodoPago` y la app siguió
- * enviando el pedido sin él. Estas aserciones fijan del lado del cliente los
- * campos que el dashboard exige; el lado servidor está fijado en
- * `lasmunecasderamon-dashboard/tests/unit/modules/pedido-cerrado.test.ts`
- * ("rechaza datos incompletos…" incluye `metodoPago: undefined`).
- */
-
-/** Campos de primer nivel que `OrderCreateSchema` del dashboard exige. */
 const CAMPOS_EXIGIDOS_POR_EL_DASHBOARD = [
   "codigo",
   "meseroId",
@@ -33,7 +14,6 @@ const CAMPOS_EXIGIDOS_POR_EL_DASHBOARD = [
   "detalles",
 ] as const;
 
-/** `metodo_pago` del pedido: el dashboard solo acepta estos tres. */
 const METODOS_DE_PAGO_DEL_PEDIDO = ["efectivo", "tarjeta", "transferencia"] as const;
 
 const hostessId = "a9df26ba-849d-47da-9331-069281791a71";
@@ -58,9 +38,8 @@ const botella = {
 async function armarCarrito() {
   vi.mocked(apiClientSafe).mockResolvedValue({
     success: true,
-    // Con una anfitriona el precio y la comisión no cambian: así la aserción de
-    // importes habla del contrato y no de la tabla de tramos.
-    data: [{ anfitrionas: 1, precio: 20000, comision: 3000 }],
+
+data: [{ anfitrionas: 1, precio: 20000, comision: 3000 }],
   } as never);
   useCartStore.setState({ cart: [], tipEnabled: false, tipPercentage: 10 });
   useCartStore.getState().addToCart(botella);
@@ -77,7 +56,6 @@ function construir(metodoPago?: (typeof METODOS_DE_PAGO_DEL_PEDIDO)[number]) {
   return result.data;
 }
 
-/** Mismo payload, pero pagado con transferencia y con la foto del baucher adjunta. */
 function construirConBaucher() {
   const result = useCartStore.getState().buildOrderPayload({
     meseroId: "u-garzon",
@@ -108,7 +86,7 @@ describe("contrato del payload de pedido con el dashboard", () => {
 
   it("acepta los tres métodos que admite el dashboard", () => {
     for (const metodo of METODOS_DE_PAGO_DEL_PEDIDO) {
-      // Transferencia solo se arma con el baucher adjunta (nueva regla).
+
       const payload =
         metodo === "transferencia" ? construirConBaucher() : construir(metodo);
       expect(payload.metodoPago).toBe(metodo);
@@ -127,7 +105,7 @@ describe("contrato del payload de pedido con el dashboard", () => {
   });
 
   it("exige la foto del baucher cuando el pago es transferencia", () => {
-    // El carrito ni siquiera arma el payload: la app no deja enviar sin foto.
+
     const sinFoto = useCartStore.getState().buildOrderPayload({
       meseroId: "u-garzon",
       codigo: "PEDIDO01",
@@ -135,8 +113,7 @@ describe("contrato del payload de pedido con el dashboard", () => {
     });
     expect(sinFoto.success).toBe(false);
 
-    // Y el esquema del dispositivo rechaza igual un payload armado a mano.
-    const { metodoPago: _metodo, ...base } = construir();
+const { metodoPago: _metodo, ...base } = construir();
     const payload = { ...base, metodoPago: "transferencia" };
     const parsed = OrderCreateSchema.safeParse(payload);
     expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(false);
@@ -201,7 +178,7 @@ describe("contrato del payload de pedido con el dashboard", () => {
     expect(payload.total).toBe(payload.subtotal + payload.propina);
     for (const detalle of payload.detalles) {
       expect(detalle.subtotal).toBe(detalle.precio * detalle.cantidad);
-      // El dashboard rechaza comisión sin anfitrionas (y viceversa).
+
       if (detalle.comision > 0) {
         expect(detalle.selectedHostesses.length).toBeGreaterThan(0);
         expect(detalle.generaComision).toBe(1);

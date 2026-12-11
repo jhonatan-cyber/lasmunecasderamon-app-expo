@@ -4,13 +4,6 @@ let cachedWidth = -1;
 let cachedHeight = -1;
 let cachedMetrics: ResponsiveMetrics | null = null;
 
-/**
- * Los tokens se calculaban una sola vez al importar el módulo, así que un
- * cambio de tamaño (web, split-screen, rotación) dejaba la escala vieja.
- * Ahora se recalculan cuando cambian las dimensiones; los `StyleSheet.create`
- * de nivel de módulo siguen capturando el valor del arranque, pero los estilos
- * calculados en render (y el hook `useResponsiveMetrics`) ya son reactivos.
- */
 function currentMetrics(): ResponsiveMetrics {
     const { width, height } = getWindowMetrics();
     if (!cachedMetrics || width !== cachedWidth || height !== cachedHeight) {
@@ -63,7 +56,6 @@ export const IconSize = {
     get xl() { return currentMetrics().iconSize.xl; },
 };
 
-/** Objetivo táctil mínimo recomendado (Apple HIG / Material). */
 export const MIN_TOUCH_TARGET = 44;
 
 export const HitSlop = {

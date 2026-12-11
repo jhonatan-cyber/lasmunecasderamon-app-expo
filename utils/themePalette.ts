@@ -2,14 +2,6 @@ import { BLACK_ACCENT } from '@/constants/accents';
 import { resolveAccentTokens } from '@/constants/accentPalettes';
 import { ensureContrast, resolveAccentSurface } from '@/utils/color';
 
-/**
- * Resuelve la paleta del acento elegido y sus roles derivados.
- *
- * Los neutrales (fondo, superficies, bordes) salen de la paleta propia del
- * acento (`constants/accentPalettes.ts`); los roles de texto/UI sobre
- * superficies se calculan aquí contra esas superficies, no contra las
- * compartidas.
- */
 export function resolveThemePalette(storedAccent: string, isDark: boolean) {
   const themeTokens = resolveAccentTokens(storedAccent, isDark);
   const isBlackAccent = storedAccent.trim().toLowerCase() === BLACK_ACCENT;

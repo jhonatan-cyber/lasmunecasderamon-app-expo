@@ -4,7 +4,7 @@ import React from 'react';
 import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LazyQRCode } from '@/components/ui/LazyQRCode';
-import { BASE_URL } from '@/api/client';
+import { BASE_URL } from '@/api/base-url';
 import { User } from '@/hooks/usePersonalScreen';
 import { useAccentColor } from '@/hooks/useAccentColor';
 
@@ -33,9 +33,8 @@ export const PersonalQRUserView: React.FC<PersonalQRUserViewProps> = ({
 }) => {
     const { accentOnSurface } = useAccentColor();
   const { width } = useWindowDimensions();
-  // El QR crece con la pantalla pero se limita para no desbordar en tablet o
-  // en horizontal.
-  const qrSize = Math.min(width - 48, 320);
+
+const qrSize = Math.min(width - 48, 320);
   const userPhoto = user.foto ? `${BASE_URL}/img/users/${user.foto}` : undefined;
 
   return (

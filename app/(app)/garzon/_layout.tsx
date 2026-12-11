@@ -9,10 +9,7 @@ export default function GarzonLayout() {
     const { bloqueado } = useCajaAbierta();
     const segmentos = useSegments();
 
-    // Sin caja abierta, pedidos, productos, servicios y entradas no se abren ni
-    // escribiendo la ruta a mano: la tarjeta del inicio ya está bloqueada, pero
-    // un deep link se la salta.
-    if (bloqueado && rutaRequiereCajaAbierta(segmentos)) {
+if (bloqueado && rutaRequiereCajaAbierta(segmentos)) {
         return <Redirect href="/(app)/garzon/(tabs)" />;
     }
 

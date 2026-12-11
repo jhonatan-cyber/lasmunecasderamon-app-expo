@@ -3,7 +3,6 @@ const path = require('path');
 
 const componentsDir = path.join(__dirname, 'components');
 
-// Keywords that indicate interactive elements
 const interactiveKeywords = [
     'btn', 'button', 'boton', 'input', 'select', 'badge', 'chip', 'pill',
     'toggle', 'switch', 'checkbox', 'radio', 'link', 'action', 'pressable',
@@ -84,7 +83,6 @@ const interactiveKeywords = [
     'head', 'body', '!DOCTYPE'
 ];
 
-// More specific keywords for interactive elements
 const buttonKeywords = [
     'btn', 'button', 'boton', 'input', 'select', 'badge', 'chip', 'pill',
     'toggle', 'checkbox', 'radio', 'link', 'action', 'pressable',
@@ -122,16 +120,15 @@ function isInteractiveStyleName(styleName) {
 function findInteractiveBorderRadius(filePath) {
     const content = fs.readFileSync(filePath, 'utf-8');
     const results = [];
-    
-    // Match style definitions with borderRadius
-    const styleRegex = /(\w+)\s*:\s*\{([^}]*borderRadius\s*:\s*(\d+)[^}]*)\}/g;
+
+const styleRegex = /(\w+)\s*:\s*\{([^}]*borderRadius\s*:\s*(\d+)[^}]*)\}/g;
     let match;
-    
+
     while ((match = styleRegex.exec(content)) !== null) {
         const styleName = match[1];
         const styleBody = match[2];
         const borderRadiusValue = match[3];
-        
+
         if (isInteractiveStyleName(styleName)) {
             results.push({
                 styleName,
@@ -140,18 +137,16 @@ function findInteractiveBorderRadius(filePath) {
             });
         }
     }
-    
-    // Also check inline styles
-    const inlineRegex = /borderRadius\s*:\s*(\d+)/g;
+
+const inlineRegex = /borderRadius\s*:\s*(\d+)/g;
     while ((match = inlineRegex.exec(content)) !== null) {
         const borderRadiusValue = match[1];
         const line = content.substring(0, match.index).split('\n').length;
-        
-        // Check if this is in a Pressable, TouchableOpacity, or similar component
-        const contextStart = Math.max(0, match.index - 200);
+
+const contextStart = Math.max(0, match.index - 200);
         const contextEnd = Math.min(content.length, match.index + 200);
         const context = content.substring(contextStart, contextEnd);
-        
+
         if (context.includes('Pressable') || context.includes('TouchableOpacity') || 
             context.includes('onPress') || context.includes('TextInput') ||
             context.includes('accessibilityRole')) {
@@ -163,7 +158,7 @@ function findInteractiveBorderRadius(filePath) {
             });
         }
     }
-    
+
     return results;
 }
 
@@ -181,7 +176,7 @@ function getAllTsxFiles(dir) {
             }
         });
     } catch (err) {
-        // ignore
+
     }
     return results;
 }

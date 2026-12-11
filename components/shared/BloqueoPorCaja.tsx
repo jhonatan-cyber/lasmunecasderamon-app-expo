@@ -8,12 +8,6 @@ import { showToast } from '@/utils/toast-lazy';
 export const CAJA_REQUERIDA_MENSAJE =
     'Necesitás una caja abierta para usar esta función.';
 
-/**
- * Antes las tarjetas bloqueadas se bajaban a esta opacidad. Sobre una card
- * blanca sobre pantalla blanca eso dejaba un marco vacío con el texto
- * desvanecido; ahora la tarjeta mantiene su opacidad y el estado bloqueado
- * lo dibuja la propia tarjeta (icono atenuado + candado).
- */
 export const OPACIDAD_BLOQUEADA = 0.5;
 
 interface BloqueoPorCajaProps {

@@ -6,7 +6,6 @@ export { DEFAULT_PROFILE_ACCENT, ThemeTokens } from '@/constants/colorTokens';
 const tintColorLight = ThemeTokens.light.textPrimary;
 const tintColorDark = ThemeTokens.dark.textPrimary;
 
-/** Aliases planos mantenidos para componentes que aún usan `Colors`. */
 export const Colors = {
   light: {
     primary: ThemeTokens.light.primary,

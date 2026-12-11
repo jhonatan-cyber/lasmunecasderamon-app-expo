@@ -1,2 +1,2 @@
-import { HomeScreen } from '@/components/screens/HomeScreen';
+import { HomeScreen } from '@/features/inicio/screens/HomeScreen';
 export default function AnfitrionaHome() { return <HomeScreen role="anfitriona" />; }

@@ -32,7 +32,7 @@ vi.mock('react-native', () => ({
 }));
 vi.mock('@expo/vector-icons/Ionicons', () => ({ default: () => null }));
 vi.mock('expo-image', () => ({ Image: () => null }));
-vi.mock('@/api/client', () => ({ BASE_URL: 'http://localhost' }));
+vi.mock('@/api/base-url', () => ({ BASE_URL: 'http://localhost' }));
 vi.mock('@/hooks/useAccentColor', () => ({
   useAccentColor: () => ({
     accentColor: '#6366F1',
@@ -101,7 +101,7 @@ describe('HostessSelectModal', () => {
     expect(itemButton('DeEsteServicio').disabled).toBe(false);
     fireEvent.click(itemButton('DeEsteServicio'));
     expect(onToggle).toHaveBeenCalledWith(2);
-    // La de otro servicio sigue bloqueada.
+
     expect(itemButton('DeOtroServicio').disabled).toBe(true);
   });
 });

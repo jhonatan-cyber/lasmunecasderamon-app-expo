@@ -10,7 +10,6 @@ afterEach(() => {
   vi.resetModules();
 });
 
-// Caso local usado para comprobar la resolución de hosts en desarrollo.
 const ENV_LOCAL = 'http://localhost:3000';
 
 describe('base-url — host de desarrollo por dispositivo', () => {
@@ -144,9 +143,7 @@ describe('base-url — host de desarrollo por dispositivo', () => {
     });
   });
 
-  // Con un .env local, un teléfono debe resolver la API mediante la IP del servidor
-  // Metro, no mediante el loopback del propio dispositivo.
-  describe('BASE_URL resuelta al cargar el módulo', () => {
+describe('BASE_URL resuelta al cargar el módulo', () => {
     const cargarConDispositivo = async (platform: string, hostUri: string | null) => {
       vi.resetModules();
       vi.doMock('react-native', () => ({

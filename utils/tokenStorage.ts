@@ -54,9 +54,8 @@ export const TokenStorage = {
   },
 
   async removeTokens() {
-    // allSettled: si falla el primero, el segundo igual se borra (evita
-    // refresh_token huérfano que reviviría una sesión a medio cerrar).
-    const results = await Promise.allSettled([
+
+const results = await Promise.allSettled([
       storage.deleteItem(TOKEN_KEY),
       storage.deleteItem(REFRESH_TOKEN_KEY),
     ]);

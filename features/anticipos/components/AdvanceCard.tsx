@@ -1,0 +1,313 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { AnimatedView } from '@/components/ui/AnimatedView';
+import { FontSize, BorderRadius } from '@/constants/spacing';
+import { FontFamily } from '@/constants/fonts';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAccentColor } from '@/hooks/useAccentColor';
+import { parseDateSafe } from '@/utils/timeUtils';
+import { useRenderCount } from '@/hooks/useRenderCount';
+import { getAdvanceStatusTone, resolveSemanticStatusColors } from '@/utils/semanticStatusColors';
+import type { Anticipo } from '@/features/anticipos/types/anticipo';
+import { normalizeEstado as normalizeAnticipoEstado } from '@/features/anticipos/utils/anticipos';
+
+interface AdvanceCardProps {
+    item: Anticipo;
+    index?: number;
+    showIndexBadge?: boolean;
+    compactDate?: boolean;
+    viewMode?: 'solicitudes' | 'anticipos';
+    normalizeEstado?: (estado: Anticipo['estado'] | number | string) => string;
+    onPress?: () => void;
+    title?: string;
+    statusLabel?: string;
+    footer?: React.ReactNode;
+}
+
+export function AdvanceCard({
+    item,
+    index = 0,
+    showIndexBadge = true,
+    compactDate = false,
+    viewMode = 'solicitudes',
+    normalizeEstado,
+    onPress,
+    title,
+    statusLabel,
+    footer,
+}: AdvanceCardProps) {
+    useRenderCount('AdvanceCard', { id: item.id_anticipo || item.id_solicitud, estado: item.estado });
+    const { accentColor, isDark, cardBg, surfaceMuted, textPrimary, textSecondary, borderColor, accentOnSurface, semanticColors } = useAccentColor();
+
+    const normalize = normalizeEstado ?? normalizeAnticipoEstado;
+
+    const estado = normalize(item.estado);
+    const isPendiente = estado === 'pendiente';
+    const isAprobada = estado === 'confirmada';
+    const isPagada = estado === 'pagada';
+    const isLiquidada = estado === 'liquidada';
+    const isRechazada = estado === 'rechazada';
+
+    const statusColors = {
+        ...resolveSemanticStatusColors(
+            getAdvanceStatusTone(estado),
+            semanticColors,
+            surfaceMuted,
+            textSecondary,
+        ),
+        label: isPendiente ? 'Pendiente'
+            : isPagada ? 'Recibido'
+                : isLiquidada ? 'Liquidado'
+                    : isAprobada ? viewMode === 'solicitudes' ? 'Aprobado' : 'Recibido'
+                        : isRechazada ? 'Rechazada' : 'Sin estado',
+    };
+
+const cardNeonColor = accentColor;
+    const cardNeonGlow = isDark ? {
+        shadowColor: cardNeonColor,
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 4,
+        borderColor: cardNeonColor,
+        borderWidth: 1.5,
+    } : {};
+
+    const formatDate = (dateStr: string) => {
+        if (!dateStr) return 'Sin fecha';
+        try {
+            const date = parseDateSafe(dateStr);
+            if (isNaN(date.getTime())) return 'Fecha inválida';
+            const day = date.getUTCDate();
+            const month = date.toLocaleDateString('es-ES', { month: 'short' });
+            const year = date.getUTCFullYear();
+            return `${day} ${month} ${year}`;
+        } catch { return 'Error'; }
+    };
+
+    const formatTime = (dateStr: string) => {
+        if (!dateStr) return '';
+        try {
+            const date = parseDateSafe(dateStr);
+            if (isNaN(date.getTime())) return '';
+            return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        } catch { return ''; }
+    };
+
+    const content = (
+        <View style={[styles.card, { backgroundColor: cardBg, borderColor }, cardNeonGlow]}>
+            <View style={styles.cardHeader}>
+                {showIndexBadge ? (
+                    <View style={[styles.indexBadge, { backgroundColor: surfaceMuted }]}>
+                        <Text style={[styles.indexText, { color: textPrimary }]}>{index + 1}</Text>
+                    </View>
+                ) : (
+                    <Text style={[styles.cardTitle, { color: textPrimary }]}>{title || 'Anticipo'}</Text>
+                )}
+
+                <View style={[styles.statusBadge, { backgroundColor: statusColors.backgroundColor }]}>
+                    <Text style={[styles.statusText, { color: statusColors.textColor }]}>
+                        {statusLabel || statusColors.label}
+                    </Text>
+                </View>
+            </View>
+
+            <View style={[styles.cardBody, compactDate && styles.cardBodyCompact]}>
+                {compactDate ? (
+                    <View style={styles.dateRowCompact}>
+                        <Ionicons name="calendar-outline" size={14} color={textSecondary} />
+                        <Text style={[styles.dateText, { color: textPrimary }]}>{formatDate(item.fecha_crea)}</Text>
+                        {item.fecha_crea && (
+                            <Text style={[styles.timeTextCompact, { color: textSecondary }]}>  |  {formatTime(item.fecha_crea)}</Text>
+                        )}
+                    </View>
+                ) : (
+                    <View style={styles.dateRow}>
+                        <View style={styles.infoInline}>
+                            <Ionicons name="calendar-outline" size={15} color={textSecondary} />
+                            <Text style={[styles.dateText, { color: textPrimary }]}>{formatDate(item.fecha_crea)}</Text>
+                        </View>
+                        {item.fecha_crea && (
+                            <View style={styles.infoInline}>
+                                <Ionicons name="time-outline" size={15} color={textSecondary} />
+                                <Text style={[styles.dateText, { color: textPrimary }]}>{formatTime(item.fecha_crea)}</Text>
+                            </View>
+                        )}
+                    </View>
+                )}
+
+                <View style={[styles.amountsRow, compactDate && styles.amountsRowCompact]}>
+                    <View style={[styles.amountItem, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : surfaceMuted }]}>
+                        <Text style={[styles.amountLabel, { color: textSecondary }]}>Monto</Text>
+                        <Text style={[styles.amountValue, { color: accentOnSurface }]}>
+                            ${(item.monto || 0).toLocaleString()}
+                        </Text>
+                    </View>
+                </View>
+
+                {item.motivo ? (
+                    <View style={styles.motivoRow}>
+                        <Ionicons name="document-text-outline" size={14} color={textSecondary} style={{ marginRight: 4 }} />
+                        <Text style={[styles.motivoText, { color: textSecondary }]}>{item.motivo}</Text>
+                    </View>
+                ) : null}
+
+                {item.motivo_rechazo && isRechazada && (
+                    <View style={[styles.rejectionBox, { backgroundColor: statusColors.backgroundColor }]}>
+                        <Ionicons name="close-circle" size={14} color={statusColors.textColor} />
+                        <Text style={[styles.rejectionText, { color: statusColors.textColor }]}>
+                            Motivo rechazo: {item.motivo_rechazo}
+                        </Text>
+                    </View>
+                )}
+
+                {footer ? <View style={styles.footerSlot}>{footer}</View> : null}
+            </View>
+        </View>
+    );
+
+    if (onPress) {
+        return (
+            <AnimatedView
+                from={{ opacity: 0, translateY: 20 }}
+                animate={{ opacity: 1, translateY: 0 }}
+                transition={{ type: 'spring', delay: Math.min(index, 4) * 30 }}
+            >
+                <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver detalle de anticipo ${item.monto}`}>
+                    {content}
+                </Pressable>
+            </AnimatedView>
+        );
+    }
+
+    return (
+        <AnimatedView
+            from={{ opacity: 0, translateY: 20 }}
+            animate={{ opacity: 1, translateY: 0 }}
+            transition={{ type: 'spring', delay: Math.min(index, 4) * 30 }}
+        >
+            {content}
+        </AnimatedView>
+    );
+}
+
+const styles = StyleSheet.create({
+    card: {
+        borderRadius: BorderRadius.card,
+        padding: 16,
+        marginTop: 12,
+        borderWidth: 1,
+        overflow: 'hidden',
+    },
+    cardHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 14,
+        gap: 12,
+    },
+    cardTitle: {
+        fontSize: 15,
+        fontFamily: FontFamily.black,
+        letterSpacing: -0.2,
+        flex: 1,
+    },
+    indexBadge: {
+        width: 24,
+        height: 24,
+        borderRadius: BorderRadius.full,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    indexText: {
+        fontSize: FontSize.xxs,
+        fontFamily: FontFamily.extrabold,
+    },
+    statusBadge: {
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: BorderRadius.full,
+    },
+    statusText: {
+        fontSize: 11,
+        fontFamily: FontFamily.extrabold,
+    },
+    cardBody: {},
+    cardBodyCompact: {},
+    dateRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 10,
+        marginBottom: 14,
+        flexWrap: 'wrap',
+    },
+    dateRowCompact: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginBottom: 12,
+    },
+    infoInline: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    dateText: {
+        fontSize: 13,
+        fontFamily: FontFamily.bold,
+    },
+    timeTextCompact: {
+        fontSize: 13,
+    },
+    amountsRow: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    amountsRowCompact: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'flex-end',
+    },
+    amountItem: {
+        flex: 1,
+        alignItems: 'flex-start',
+        paddingHorizontal: 12,
+        paddingVertical: 12,
+        borderRadius: 14,
+    },
+    amountLabel: {
+        fontSize: 11,
+        fontFamily: FontFamily.bold,
+        marginBottom: 4,
+        textTransform: 'uppercase',
+    },
+    amountValue: {
+        fontSize: 18,
+        fontFamily: FontFamily.black,
+    },
+    motivoRow: {
+        marginTop: 10,
+    },
+    motivoText: {
+        fontSize: 13,
+        fontStyle: 'italic',
+    },
+    rejectionBox: {
+        marginTop: 10,
+        padding: 10,
+        borderRadius: BorderRadius.card,
+        borderLeftWidth: 3,
+        borderLeftColor: '#EF4444',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    rejectionText: {
+        fontSize: 12,
+        flex: 1,
+    },
+    footerSlot: {
+        marginTop: 12,
+    },
+});

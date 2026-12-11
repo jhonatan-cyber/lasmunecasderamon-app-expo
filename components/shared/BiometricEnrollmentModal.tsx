@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native';
 import { AppModal as Modal } from '@/components/ui/AppModal';
 import { showToast } from '@/utils/toast-lazy';
-import { apiClientSafe } from '@/api/client';
+import { usersService } from '@/services';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { useAuthStore } from '@/store/authStore';
 import {
@@ -37,28 +37,20 @@ interface Foto {
     foto: string;
 }
 
-/** Sin detector nativo, se mantiene la captura temporizada de antes. */
 export const SEGUNDOS_SIN_DETECTOR = 4;
 
-/** Espera entre fotos de comprobación durante la detección. */
 export const PAUSA_DETECCION_MS = 700;
-/** Tiempo máximo por paso antes de ofrecer reintentar. */
+
 export const ESPERA_MAXIMA_MS = 20_000;
-/** Pausa para que se vea el acierto antes de tomar la foto buena. */
+
 const PAUSA_ACEPTADO_MS = 450;
-/** Lecturas fallidas seguidas antes de rendirse y capturar por tiempo. */
+
 const FALLOS_PARA_TEMPORIZADO = 3;
 
-/**
- * Presupuesto de las llamadas del enrolamiento. El valor por omisión del cliente
- * es 10 s: en desarrollo la primera llamada compila la ruta y la respuesta
- * llegaba cortada, que se leía como JSON inválido.
- */
 export const TIMEOUT_ENROLAMIENTO_MS = 30_000;
-/** Guardar o comparar las fotos tarda más que el resto de la escritura. */
+
 export const TIMEOUT_IMAGENES_MS = 60_000;
 
-/** Frases que se reproducen por voz al entrar a cada paso. */
 export const INSTRUCCIONES: Record<FaseCaptura, string> = {
     front: 'Mire de frente',
     'turn-left': 'Gire a la izquierda',
@@ -92,9 +84,9 @@ export function BiometricEnrollmentModal({
     const [estado, setEstado] = useState<EstadoDeteccion>('buscando');
     const [progreso, setProgreso] = useState(0);
     const [restante, setRestante] = useState(SEGUNDOS_SIN_DETECTOR);
-    // Si el APK no trae el detector nativo, se captura por tiempo.
+
     const [sinDetector, setSinDetector] = useState(false);
-    // Paso al que vuelve el botón de reintento; nunca se reinicia el set entero.
+
     const [pasoReintento, setPasoReintento] = useState<FaseCaptura>('front');
     const [permission, requestPermission] = useCameraPermissions();
     const cameraRef = useRef<CameraView>(null);
@@ -133,38 +125,30 @@ export function BiometricEnrollmentModal({
             }
             setLoading(true);
             try {
-                const res = await apiClientSafe(`/users/${userId}/biometric`, {
-                    method: 'PUT',
-                    body: JSON.stringify({ facial: 1 }),
-                    timeout: TIMEOUT_ENROLAMIENTO_MS,
-                });
+                const res = await usersService.markBiometric(userId, TIMEOUT_ENROLAMIENTO_MS);
                 if (!res?.success) {
                     throw new Error(res?.message || 'No se pudo guardar el enrolamiento facial.');
                 }
-                const res2 = await apiClientSafe(`/users/${userId}/biometric`, {
-                    method: 'POST',
-                    body: JSON.stringify({}),
-                    timeout: TIMEOUT_ENROLAMIENTO_MS,
-                });
+                const res2 = await usersService.assignBiometricCode(userId, TIMEOUT_ENROLAMIENTO_MS);
                 if (!res2?.success) {
                     throw new Error(res2?.message || 'No se pudo asignar el código de la persona.');
                 }
-                const res3 = await apiClientSafe(`/users/${userId}/biometric/captures`, {
-                    method: 'POST',
-                    body: JSON.stringify({ fotos: fotosCapturadas }),
-                    // Tres fotos en base64: es el cuerpo más pesado del flujo.
-                    timeout: TIMEOUT_IMAGENES_MS,
-                });
+
+                const res3 = await usersService.saveBiometricCaptures(
+                    userId,
+                    fotosCapturadas,
+                    TIMEOUT_IMAGENES_MS,
+                );
                 if (!res3?.success) {
                     throw new Error(res3?.message || 'No se pudo guardar la captura facial.');
                 }
                 const frontal = fotosCapturadas.find((f) => f.lado === 'frente') ?? fotosCapturadas[0];
-                const res4 = await apiClientSafe(`/users/${userId}/biometric/verify`, {
-                    method: 'POST',
-                    body: JSON.stringify({ foto: frontal?.foto }),
-                    // Comparar la cara puede cargar el motor facial en frío.
-                    timeout: TIMEOUT_IMAGENES_MS,
-                });
+
+                const res4 = await usersService.verifyBiometric(
+                    userId,
+                    frontal?.foto,
+                    TIMEOUT_IMAGENES_MS,
+                );
                 if (res4 && !res4.success) {
                     throw new Error(res4.message || 'No se pudo verificar la captura facial.');
                 }
@@ -176,9 +160,8 @@ export function BiometricEnrollmentModal({
                 onEnrolled();
             } catch (e) {
                 const mensaje = e instanceof Error ? e.message : 'Error al enrolar la biometría.';
-                // La foto frontal y la izquierda ya están bien: se reintenta sólo
-                // la última y el guardado, sin repetir los tres pasos.
-                fallar(mensaje, 'enrolamiento', 'turn-right');
+
+fallar(mensaje, 'enrolamiento', 'turn-right');
             } finally {
                 setLoading(false);
             }
@@ -186,8 +169,7 @@ export function BiometricEnrollmentModal({
         [fallar, onEnrolled, reiniciarTodo, setBiometricoFacialEnrolled]
     );
 
-    /** Toma la foto que se guarda como plantilla y avanza de paso. */
-    const capturarFinal = useCallback(
+const capturarFinal = useCallback(
         async (paso: FaseCaptura) => {
             if (capturandoRef.current) return;
             capturandoRef.current = true;
@@ -228,29 +210,25 @@ export function BiometricEnrollmentModal({
         [enroll, fallar, limpiarPaso]
     );
 
-    // La voz se corta si el modal se desmonta con una indicación sonando.
-    useEffect(() => {
+useEffect(() => {
         return () => {
             void Speech.stop();
         };
     }, []);
 
-    // La cámara se monta con un respiro para que el modal termine de abrirse.
-    useEffect(() => {
+useEffect(() => {
         if (!visible) return;
         const timer = setTimeout(() => setCameraActive(true), 250);
         return () => clearTimeout(timer);
     }, [visible]);
 
-    // Si el equipo no emite `onCameraReady`, el flujo no se queda esperando.
-    useEffect(() => {
+useEffect(() => {
         if (!cameraActive || cameraReady) return;
         const timer = setTimeout(() => setCameraReady(true), 4000);
         return () => clearTimeout(timer);
     }, [cameraActive, cameraReady]);
 
-    // Detección de la pose + captura automática: no hay botón que pulsar.
-    useEffect(() => {
+useEffect(() => {
         if (!visible || !fase || !cameraReady) return;
         let cancelado = false;
         const esperar = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -259,7 +237,7 @@ export function BiometricEnrollmentModal({
             try {
                 Speech.speak(texto, { language: 'es-ES', rate: 0.9, pitch: 1.0 });
             } catch {
-                // Sin motor de voz queda la indicación escrita.
+
             }
         };
 

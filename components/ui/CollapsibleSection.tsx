@@ -20,7 +20,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 export interface CollapsibleSectionProps {
   title: string;
-  /** Controlado. Si se omite, se usa `defaultCollapsed` internamente. */
+
   collapsed?: boolean;
   defaultCollapsed?: boolean;
   onToggle?: () => void;
@@ -42,10 +42,6 @@ export interface CollapsibleSectionProps {
   cardBg: string;
 }
 
-/**
- * Sección colapsable compartida: header con icono/título/chevron y contenido
- * condicional. Antes vivía en `cajero/nueva-venta` y tenía un clon en servicios.
- */
 export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   title,
   collapsed,

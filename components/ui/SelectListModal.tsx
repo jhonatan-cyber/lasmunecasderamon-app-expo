@@ -16,11 +16,8 @@ export interface SelectListItem {
   disabled?: boolean;
   disabledReason?: string;
   accessibilityLabel?: string;
-  /**
-   * Selección controlada. Si se omite, el modal la rastrea internamente al
-   * pulsar un ítem y la reinicia cada vez que se abre.
-   */
-  selected?: boolean;
+
+selected?: boolean;
 }
 
 export interface SelectListModalProps {
@@ -35,14 +32,6 @@ export interface SelectListModalProps {
   emptyText?: string;
 }
 
-/**
- * Reusable selection list modal.
- * Unifies ClientSelectModal, HostessSelectModal, and RoomSelectModal
- * which share the same pattern: overlay, header, scrollable selectable list, confirm button.
- *
- * Each item provides its own renderContent function for custom rendering,
- * while the modal handles the common layout, selection state, and interactions.
- */
 export const SelectListModal = ({
   visible,
   onClose,
@@ -57,9 +46,7 @@ export const SelectListModal = ({
   const { accentColor, cardBg, textPrimary, textSecondary, borderColor, isDark } = useAccentColor();
   const insets = useSafeAreaInsets();
 
-  // La selección vive en el cuerpo, que solo se monta con el modal abierto:
-  // al reabrir se monta de cero y no queda la selección de la vez anterior.
-  const [selectedId, setSelectedId] = useState<string | number | null>(null);
+const [selectedId, setSelectedId] = useState<string | number | null>(null);
 
   const isItemSelected = (item: SelectListItem) =>
     item.selected !== undefined ? item.selected : selectedId === item.id;
@@ -67,7 +54,7 @@ export const SelectListModal = ({
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.overlay}>
-        {/* El fondo es un hermano del contenido para que tocar dentro no cierre el modal. */}
+
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onClose}
@@ -82,7 +69,7 @@ export const SelectListModal = ({
           ]}
           accessibilityViewIsModal
         >
-          {/* Header */}
+
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text maxFontSizeMultiplier={1.4} style={[styles.title, { color: textPrimary }]}>{title}</Text>
@@ -100,8 +87,7 @@ export const SelectListModal = ({
             </Pressable>
           </View>
 
-          {/* List */}
-          <ScrollView
+<ScrollView
             style={styles.list}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -154,10 +140,7 @@ export const SelectListModal = ({
             )}
           </ScrollView>
 
-          {/* Botón de cierre: con `onConfirm` confirma la selección; sin él,
-              simplemente descarta. Antes la condición `(onConfirm || true)`
-              era siempre verdadera y el botón se pintaba igual. */}
-          <View style={isDark ? {
+<View style={isDark ? {
             shadowColor: accentColor,
             shadowOffset: { width: 0, height: 0 },
             shadowOpacity: 0.3,

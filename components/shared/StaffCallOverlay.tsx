@@ -1,4 +1,4 @@
-// StaffCallOverlay component with urgent call styling and haptic feedback
+
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useCallback, useEffect, useState } from 'react';
 import { eventBus } from '@/utils/eventBus';
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { showToast } from '@/utils/toast-lazy';
-import { apiClientSafe } from '@/api/client';
+import { notificationsService } from '@/services';
 import { useAccentColor } from '@/hooks/useAccentColor';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useAuthStore } from '@/store/authStore';
@@ -169,12 +169,10 @@ export function StaffCallOverlay() {
     const user = useAuthStore(state => state.user);
     const [pendingCalls, setPendingCalls] = useState<StaffCall[]>([]);
     const [accepting, setAccepting] = useState<number | string | null>(null);
-    // El reloj no se lee durante el render: se guarda un timestamp que se
-    // refresca cada 30 s, así el contador de "hace X min" avanza solo.
-    const [now, setNow] = useState(() => Date.now());
 
-    // Refresca el timestamp para que los minutos transcurridos avancen solos.
-    useEffect(() => {
+const [now, setNow] = useState(() => Date.now());
+
+useEffect(() => {
         const id = setInterval(() => setNow(Date.now()), 30_000);
         return () => clearInterval(id);
     }, []);
@@ -205,7 +203,7 @@ export function StaffCallOverlay() {
     const fetchPending = useCallback(async () => {
         if (!isStaff) return;
         try {
-            const res = await apiClientSafe('/notifications/pending');
+            const res = await notificationsService.pending();
             const pendingData = res as unknown as PendingNotificationsResponse;
             if (pendingData.success) {
                 const pending = pendingData.notifications ?? pendingData.data ?? [];
@@ -261,17 +259,14 @@ export function StaffCallOverlay() {
         try {
             const now = new Date();
             const atendidoPorNombre = user?.name || user?.username || `${user?.name || ''} ${user?.lastName || ''}`.trim() || 'Staff';
-            const res = await apiClientSafe('/notifications/assistance/accept', {
-                method: 'POST',
-                body: JSON.stringify({
-                    id,
-                    estado: 'atendido',
-                    atendido_por_id: user?.id,
-                    atendido_por_nombre: atendidoPorNombre,
-                    fecha_atencion: now.toISOString().slice(0, 10),
-                    hora_atencion: now.toTimeString().slice(0, 8),
-                    atendido_en: now.toISOString(),
-                }),
+            const res = await notificationsService.acceptAssistance({
+                id,
+                estado: 'atendido',
+                atendido_por_id: user?.id,
+                atendido_por_nombre: atendidoPorNombre,
+                fecha_atencion: now.toISOString().slice(0, 10),
+                hora_atencion: now.toTimeString().slice(0, 8),
+                atendido_en: now.toISOString(),
             });
             if (res.success) {
                 haptic.success();

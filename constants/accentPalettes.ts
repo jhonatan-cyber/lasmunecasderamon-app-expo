@@ -4,7 +4,6 @@ import { contrastRatio, ensureContrast, relativeLuminance } from '@/utils/color'
 
 type Mode = 'light' | 'dark';
 
-/** Conjunto de tokens de un modo; misma forma que `ThemeTokens.light/dark`. */
 export interface ThemeTokenSet {
   primary: string;
   secondary: string;
@@ -40,12 +39,6 @@ export interface ThemeTokenSet {
   };
 }
 
-/**
- * Proporción de acento que se mezcla en cada neutral. Es deliberadamente baja
- * (3–14 %): la paleta debe leerse neutra con una temperatura propia, no como
- * un fondo de color. Un fondo saturado le quita significado a los semánticos
- * (error, éxito) y compite con la marca.
- */
 const TINT: Record<Mode, {
   background: number;
   surface: number;
@@ -73,25 +66,19 @@ const TINT: Record<Mode, {
 };
 
 interface AccentPaletteConfig {
-  /** Multiplicador del tinte neutro. `0` deja los neutrales base intactos. */
+
   tint: number;
-  /** Multiplicador de saturación de los roles de marca. */
+
   saturation: number;
 }
 
 const DEFAULT_PALETTE_CONFIG: AccentPaletteConfig = { tint: 1, saturation: 1 };
 
-/**
- * Ajustes por acento. Solo para los casos donde la generación automática no
- * da un resultado aceptable.
- */
 const PALETTE_CONFIG: Record<string, Partial<AccentPaletteConfig>> = {
-  // Casi acromáticos: un tinte alto los vuelve grises sucios.
-  // Plata es un gris frío, no un azul: se le baja la saturación de marca.
-  '#DCE9F7': { tint: 0.6, saturation: 0.2 },
-  // Amarillos y verdes/cianes muy luminosos: se baja la saturación para que la
-  // versión corregida por contraste no quede oliva ni pastosa.
-  '#FFC400': { saturation: 0.85 },
+
+'#DCE9F7': { tint: 0.6, saturation: 0.2 },
+
+'#FFC400': { saturation: 0.85 },
   '#00FFA6': { saturation: 0.9 },
   '#00F5FF': { saturation: 0.9 },
 };
@@ -114,7 +101,6 @@ function toHex(channels: number[]): string {
     .join('')}`.toUpperCase();
 }
 
-/** Mezcla lineal en sRGB: `amount` 0 devuelve `from`, 1 devuelve `to`. */
 function mixHex(from: string, to: string, amount: number): string {
   const a = parseHex(from);
   const b = parseHex(to);
@@ -170,11 +156,6 @@ function normalizeHex(color: string): string {
   return color.toUpperCase();
 }
 
-/**
- * Ajusta la luminosidad HSL hasta cumplir el contraste pedido **sin perder la
- * saturación**. `ensureContrast` mezcla hacia blanco/negro y apaga los tonos
- * (un violeta oscuro terminaba lavado a lavanda); aquí se mueve solo la L.
- */
 function ensureToneContrast(color: string, background: string, targetRatio: number): string {
   if (contrastRatio(background, color) >= targetRatio) return color;
 
@@ -191,11 +172,6 @@ function ensureToneContrast(color: string, background: string, targetRatio: numb
   return ensureContrast(color, background, targetRatio);
 }
 
-/**
- * Tonos de marca derivados del acento. La luminancia se mantiene en los
- * valores acordados (42 % / 54.5 % primario, 32.5 % / 39 % secundario, 65 %
- * acento) y la saturación se escala según el acento.
- */
 function brandTones(accent: string, mode: Mode, saturationScale: number): BrandTones {
   const [hue, saturation] = hexToHsl(accent);
   const s = Math.max(0, Math.min(1, saturation * saturationScale));
@@ -206,10 +182,6 @@ function brandTones(accent: string, mode: Mode, saturationScale: number): BrandT
   };
 }
 
-/**
- * El acento por defecto conserva los roles de marca acordados exactamente
- * (`ThemeTokens`), aunque sus neutrales ahora sí se tiñen con su matiz.
- */
 function defaultBrand(mode: Mode): BrandTones {
   const tokens = ThemeTokens[mode];
   return {
@@ -219,7 +191,6 @@ function defaultBrand(mode: Mode): BrandTones {
   };
 }
 
-/** El acento Negro no tiene matiz: los roles de marca van en escala de grises. */
 function monochromeBrand(mode: Mode): BrandTones {
   const primary = mode === 'dark' ? '#F5F5F7' : '#18181B';
   return {
@@ -229,11 +200,6 @@ function monochromeBrand(mode: Mode): BrandTones {
   };
 }
 
-/**
- * Construye la paleta completa de un acento: neutrales teñidos con su matiz y
- * roles de marca corregidos para cumplir contraste **contra esas superficies**
- * (no contra las compartidas).
- */
 export function buildAccentPalette(accent: string, isDark: boolean): ThemeTokenSet {
   const mode: Mode = isDark ? 'dark' : 'light';
   const base = ThemeTokens[mode];
@@ -256,11 +222,7 @@ export function buildAccentPalette(accent: string, isDark: boolean): ThemeTokenS
       ? defaultBrand(mode)
       : brandTones(normalized, mode, config.saturation);
 
-  // Un primario luminoso (Ámbar, Cian, Esmeralda) no llega a 4.5:1 sobre un
-  // fondo claro: se corrige contra el fondo de *esta* paleta.
-  // El acento por defecto conserva sus roles de marca exactos: ya están
-  // acordados y `secondaryOnSurface` cubre los usos como texto.
-  const primary = normalizeHex(isDefault ? brand.primary : ensureToneContrast(brand.primary, background, 4.5));
+const primary = normalizeHex(isDefault ? brand.primary : ensureToneContrast(brand.primary, background, 4.5));
   const secondary = normalizeHex(isDefault ? brand.secondary : ensureToneContrast(brand.secondary, surfaceElevated, 4.5));
 
   const textSecondary = normalizeHex(ensureContrast(
@@ -292,15 +254,13 @@ export function buildAccentPalette(accent: string, isDark: boolean): ThemeTokenS
       disabledOpacity: base.interaction.disabledOpacity,
       focusColor: primary,
     },
-    // Los semánticos son globales: un error verde en la paleta Esmeralda
-    // rompería el significado del estado.
-    semantic: base.semantic,
+
+semantic: base.semantic,
   };
 }
 
 const paletteCache = new Map<string, ThemeTokenSet>();
 
-/** Versión memoizada: cada paleta × 2 modos se construye una sola vez. */
 export function resolveAccentTokens(accent: string, isDark: boolean): ThemeTokenSet {
   const key = `${isDark ? 'dark' : 'light'}:${accent.trim().toLowerCase()}`;
   const cached = paletteCache.get(key);

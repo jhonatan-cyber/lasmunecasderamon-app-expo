@@ -14,15 +14,10 @@ export interface CardDetailsListProps {
   items: DetailRowItem[];
   textColor: string;
   textMutedColor: string;
-  /** Permite ajustar gap/márgenes sin crear otra lista de detalles. */
+
   style?: StyleProp<ViewStyle>;
 }
 
-/**
- * Reusable details list with icon + label + value rows.
- * Unifies ServiceCardDetails, CuentaCardDetails, and VentaCardDetails
- * which all share the same pattern of icon + bold label + value.
- */
 export const CardDetailsList: React.FC<CardDetailsListProps> = ({
   items,
   textColor,

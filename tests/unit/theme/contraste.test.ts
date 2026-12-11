@@ -3,8 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_ACCENT_COLOR, THEME_OPTIONS, normalizeAccentColor } from '@/store/themeStore';
 import { MetricBanner } from '@/components/ui/MetricCards';
-import { HistorySummaryCards } from '@/components/cajero/clientes/HistorySummaryCards';
-import { HistoryItemCard } from '@/components/cajero/clientes/HistoryItemCard';
+import { HistorySummaryCards } from '@/features/clientes/components/HistorySummaryCards';
+import { HistoryItemCard } from '@/features/clientes/components/HistoryItemCard';
 import {
   blendOver,
   contrastRatio,
@@ -70,7 +70,6 @@ const DARK_SURFACE = '#1F2937';
 const DARK_CARD_SURFACE = '#111111';
 const BLACK_ACCENT = '#171717';
 
-/** El hook convierte el negro en blanco cuando el modo es oscuro. */
 function acentoResuelto(color: string, isDark: boolean): string {
   return color.toLowerCase() === BLACK_ACCENT && isDark ? '#FFFFFF' : color;
 }

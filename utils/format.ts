@@ -3,6 +3,12 @@ export const formatCurrency = (amount: number | string): string => {
     return `$${(num || 0).toLocaleString('es-CL')}`;
 };
 
+export const formatThousands = (value: string | number): string => {
+    const digits = String(value ?? '').replace(/\D/g, '');
+    if (!digits) return '';
+    return Number(digits).toLocaleString('es-CL');
+};
+
 export const safeNumber = (value: unknown): number => {
     if (value === null || value === undefined || value === '') return 0;
     if (typeof value === 'number') return Number.isFinite(value) ? value : 0;

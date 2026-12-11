@@ -1,18 +1,9 @@
 import type { MetodoPago } from "@lasmunecasderamon/types";
 
-/** El cobro con tarjeta sube el total al múltiplo de 5000 y registra la diferencia como IVA. */
 export const REDONDEO_TARJETA = 5000;
 
-/** Las habitaciones de 60 minutos cobran el doble de la tarifa base en el cobro directo. */
 export const TIEMPO_HABITACION_DOBLE = 60;
 
-/**
- * Los dos flujos de creación difieren a propósito y hoy el negocio no ha
- * confirmado cuál es la regla correcta:
- * - `directo` (caja): habitación de 60 min ×2 y tarjeta siempre redondea.
- * - `solicitud` (garzón/barman): sin ×2 de tiempo y tarjeta redondea solo sin comisión.
- * Cambiar la regla de un flujo es cambiar `politica` en un solo lugar.
- */
 export type PoliticaCobro = "directo" | "solicitud";
 
 export interface TotalesServicioInput {
@@ -58,9 +49,7 @@ export function calcularTotalesServicio(
       ? 2
       : 1;
 
-  // En la solicitud sin comisión el servicio se cobra por persona atendida
-  // (el mayor entre anfitrionas y clientes), igual que la habitación.
-  const multiplicadorServicio =
+const multiplicadorServicio =
     politica === "solicitud" && !tieneComisionHabitacion
       ? Math.max(anfitrionas, clientes)
       : anfitrionas * factorTiempo;
@@ -105,7 +94,7 @@ export function calcularTotalesServicio(
 
 export interface ComisionServicioInput {
   habitacionComision: number;
-  /** Valor que ya entrega el servidor; sin él se usa el precio de servicio unitario. */
+
   comisionIndividual?: number | null;
   precioServicioUnidad: number;
   totalUsuarios: number;

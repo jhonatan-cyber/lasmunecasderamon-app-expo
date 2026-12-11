@@ -13,13 +13,13 @@ import { FontSize, BorderRadius } from '@/constants/spacing';
 import { FontFamily } from '@/constants/fonts';
 
 export interface ProgressBarProps {
-    /** 0-100 progress value. Omit for indeterminate mode. */
+
     progress?: number;
     color?: string;
     height?: number;
     message?: string;
     style?: StyleProp<ViewStyle>;
-    /** Accessibility label for screen readers (e.g., "Cargando servicio") */
+
     accessibilityLabel?: string;
 }
 
@@ -36,8 +36,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
     const barColor = color || accentColor;
     const indeterminateTranslateX = useSharedValue(-100);
 
-    // Glow neón en modo oscuro para el fill de la barra
-    const neonGlow = isDark ? {
+const neonGlow = isDark ? {
         shadowColor: barColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.5,
@@ -65,8 +64,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
         return { width: '100%', transform: [{ scaleX: widthPercent / 100 }] };
     });
 
-    // Accesibilidad: role y value dinámicos para lectores de pantalla
-    const accessibilityRole: AccessibilityRole = 'progressbar';
+const accessibilityRole: AccessibilityRole = 'progressbar';
     const accessibilityValue: AccessibilityValue = progress !== undefined
         ? { min: 0, max: 100, now: Math.round(progress), text: `${Math.round(progress)}%` }
         : { min: 0, max: 100, now: 0, text: 'Cargando' };

@@ -2,22 +2,22 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import React, { type ReactNode } from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import { BASE_URL } from '@/api/client';
+import { BASE_URL } from '@/api/base-url';
 import { BorderRadius } from '@/constants/spacing';
 import { useAccentColor } from '@/hooks/useAccentColor';
 
 export interface ProductLineRowProps {
   name: string;
   meta?: (string | undefined | null)[];
-  /** Nombre de archivo o URI completa. */
+
   photo?: string;
   photoUrl?: (photo: string) => string;
-  /** Texto del badge, p. ej. `CANT: 2`. Si se omite se usa `quantity`. */
+
   badge?: string;
   quantity?: number | string;
   unitPrice?: string;
   lineTotal?: string;
-  /** Controles propios del módulo (selector de presentación, stepper…). */
+
   children?: ReactNode;
   photoSize?: number;
   cardBg?: string;
@@ -29,7 +29,6 @@ export interface ProductLineRowProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Fila de producto reutilizable en ventas, pedidos y servicios. */
 export const ProductLineRow: React.FC<ProductLineRowProps> = ({
   name,
   meta = [],

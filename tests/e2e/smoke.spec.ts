@@ -149,7 +149,7 @@ test('root redirects cajero users to the cashier dashboard', async ({ page }) =>
     await expect(page).toHaveURL(/cajero/);
     await expect(page.locator('body')).toContainText('VENTAS');
     await expect(page.locator('body')).toContainText('SERVICIOS');
-    // ANALÍTICAS solo es visible para administradores (oculta para cajero sin rol admin)
+
     await expect(page.locator('body')).toContainText('PEDIDOS');
 });
 
@@ -279,9 +279,7 @@ test('garzon orders screen renders categories', async ({ page }) => {
 test('cajero home opens the analytics screen with real KPIs and charts', async ({ page }) => {
     await bootstrapRoleSession(page, 'cajero');
 
-    // Se registra DESPUÉS del mock global de bootstrap: Playwright da
-    // prioridad a la última ruta registrada para la misma URL.
-    await page.route('**/api/stats/**', async (route) => {
+await page.route('**/api/stats/**', async (route) => {
         const isSummary = new URL(route.request().url()).pathname.endsWith('/dashboard-summary');
         const json = isSummary
             ? {

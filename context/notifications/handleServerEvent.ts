@@ -150,24 +150,19 @@ export function handleNotificationEvent(
       case "timer_updated":
       case "timers_updated":
       case "timer_ended_event":
-        // Iniciar o cerrar un tiempo ocupa o libera la habitación; sin esto los
-        // selectores de nueva-venta/nuevo-servicio quedan con el estado viejo.
-        emitRefreshRooms(payload);
+
+emitRefreshRooms(payload);
         break;
 
       case "timer_warning_5m":
         break;
 
-      // Una habitación quedó libre (cobro, fin de temporizador o anulación):
-      // refresca los selectores de salas en nueva-cuenta/agregar-cuenta.
-      case "room_available":
+case "room_available":
         emitRefreshRooms(payload);
         emitRefreshCuentas(payload);
         break;
 
-      // Un servicio cambió (alta, cambio de estado, reasignación de anfitrionas):
-      // puede ocupar o liberar una habitación en otros dispositivos.
-      case "service_changed":
+case "service_changed":
         emitRefreshRooms(payload);
         break;
 
@@ -189,7 +184,7 @@ export function handleNotificationEvent(
           }
           emitRefreshSales();
           emitRefreshRequests();
-          // Una venta con habitación puede ocuparla; su anulación la libera.
+
           emitRefreshRooms(payload);
         }
         break;

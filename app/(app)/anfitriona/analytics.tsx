@@ -1,6 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
-import { AnalyticsScreen } from '@/components/screens/AnalyticsScreen';
-
+import { AnalyticsScreen } from '@/features/analitica/screens/AnalyticsScreen';
 
 export default function AnfitrionaAnalyticsScreen() {
     const router = useRouter();

@@ -28,8 +28,7 @@ export const TimeSelector: React.FC<TimeSelectorProps> = ({
     const { accentColor, textPrimary, textSecondary, borderColor, surfaceMuted, isDark } = useAccentColor();
     const cardBg = surfaceMuted;
 
-    // Glow neón en modo oscuro
-    const neonGlow = isDark ? {
+const neonGlow = isDark ? {
         shadowColor: accentColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.3,
@@ -135,5 +134,4 @@ const styles = StyleSheet.create({
         fontFamily: FontFamily.black,
     },
 });
-
 

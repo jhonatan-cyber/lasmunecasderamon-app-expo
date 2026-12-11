@@ -63,10 +63,8 @@ export function usePersonalScreen() {
                 }
             }
         } catch (error: any) {
-            // Un aborto (remontaje de la pantalla, navegación o rotación) no es un
-            // fallo del servidor: no corresponde avisar al usuario. El cliente
-            // convierte ese aborto en TimeoutError, por eso también se mira el signal.
-            if (signal?.aborted || error?.name === 'AbortError') return;
+
+if (signal?.aborted || error?.name === 'AbortError') return;
             logger.fetchError(error, { context: 'Personal:fetchUsers' });
             showToast({
                 type: 'error',
@@ -151,16 +149,14 @@ export function usePersonalScreen() {
 
     useEffect(() => {
         if (!selectedUser) return;
-        // El servidor ya no almacena qr_token (desde la migración de desafíos):
-        // el código es un desafío de un solo uso, así que se emite al abrir el modal.
-        if (!selectedUser.qr_token) {
+
+if (!selectedUser.qr_token) {
             const timer = setTimeout(() => { void handleGenerateQR(selectedUser.id); }, 0);
             return () => clearTimeout(timer);
         }
     }, [selectedUser, selectedUser?.id]);
 
-
-    useEffect(() => {
+useEffect(() => {
         if (!selectedUser) return;
         const fetchCode = async () => {
             try {

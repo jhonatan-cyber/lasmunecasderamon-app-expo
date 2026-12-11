@@ -12,7 +12,6 @@ export type ResultadoBaucher =
     | { ok: false; motivo: 'sin-permiso'; origen: OrigenBaucher; puedeReintentar: boolean }
     | { ok: false; motivo: 'no-cabe' | 'no-se-pudo' };
 
-
 function leerPermiso(permiso: { granted?: boolean; status?: string; canAskAgain?: boolean }) {
     return {
         concedido: permiso.granted ?? permiso.status === 'granted',
@@ -56,7 +55,6 @@ export async function capturarFotoBaucher(
 
     return { ok: true, dataUrl: ajuste.dataUrl };
 }
-
 
 export async function pedirFotoBaucher(): Promise<ResultadoBaucher> {
     const porCamara = await capturarFotoBaucher('camara');

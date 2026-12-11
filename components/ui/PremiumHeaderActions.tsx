@@ -20,11 +20,8 @@ interface PremiumHeaderActionsProps {
     profilePath: string;
     showNotifications?: boolean;
     onQRScannerPress?: () => void;
-    /**
-     * Deja solo el botón de cambio de tema (claro/oscuro) en el topbar.
-     * Se usa en las pantallas de asistencia, anticipos, propinas y horas extras.
-     */
-    onlyTheme?: boolean;
+
+onlyTheme?: boolean;
 }
 
 export const PremiumHeaderActions = ({
@@ -50,9 +47,8 @@ export const PremiumHeaderActions = ({
 
     const canUseCajeroActions = isCajeroRole(user);
     const isAdmin = isAdminRole(user);
-    // Íconos y botones van sobre el degradado del acento: con el tema negro en
-    // modo claro el degradado es blanco, así que el contenido pasa a negro.
-    const iconColor = gradientText;
+
+const iconColor = gradientText;
     const btnBg = gradientControlBg;
     const btnBorder = gradientControlBorder;
 
@@ -70,9 +66,8 @@ export const PremiumHeaderActions = ({
     };
 
     const showDot = hasNewAlert || notificationCount > 0;
-    // 40 visuales + hitSlop = 44 efectivos: seis botones de 44 no entran en un
-    // móvil de 320 px sin desbordar el header.
-    const buttonSize = isTablet ? 46 : 40;
+
+const buttonSize = isTablet ? 46 : 40;
 
     const themeButton = (
         <IconButton

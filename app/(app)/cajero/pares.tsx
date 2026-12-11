@@ -1,1 +1,1 @@
-export { default } from '@/components/cajero/pares/ParesDivisionScreen';
+export { default } from '@/features/ventas/screens/ParesDivisionScreen';

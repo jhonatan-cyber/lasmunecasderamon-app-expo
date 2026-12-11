@@ -82,7 +82,7 @@ describe('Tabs — pills de filtro accesibles', () => {
     expect(PILL_HEIGHT).toBe(32);
     expect(pill.getAttribute('data-min-height')).toBe('32');
     expect(pill.getAttribute('data-hit-slop')).toBe('6');
-    // 32 + 6 arriba + 6 abajo = 44.
+
     expect(PILL_HEIGHT + 6 * 2).toBeGreaterThanOrEqual(44);
   });
 

@@ -21,7 +21,6 @@ export interface TimerDisplayProps {
   accessibilityLabel?: string;
 }
 
-/** Píldora de tiempo restante reutilizable en ventas y servicios. */
 export const TimerDisplay: React.FC<TimerDisplayProps> = ({
   seconds,
   label = 'RESTANTE',

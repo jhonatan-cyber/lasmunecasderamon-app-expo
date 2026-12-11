@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiClientSafe } from '@/api/client';
+import { productsService } from '@/services';
 import {
   filterForSaleProducts,
   mapForSaleProduct,
@@ -37,10 +37,7 @@ export function useVentaSearch() {
     const controller = new AbortController();
     searchAbortController.current = controller;
     try {
-      const res = await apiClientSafe(
-        `/products?for_sale=1&term=${encodeURIComponent(term)}`,
-        { signal: controller.signal },
-      );
+      const res = await productsService.searchForSale(term, controller.signal);
       if (seq !== searchSeq.current) return;
       if ((res as any)?.success && Array.isArray((res as any).data)) {
         setSearchResults(

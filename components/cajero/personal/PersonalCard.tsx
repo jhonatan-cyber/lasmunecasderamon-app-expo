@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { AnimatedView } from '@/components/ui/AnimatedView';
-import { BASE_URL } from '@/api/client';
+import { BASE_URL } from '@/api/base-url';
 import { User } from '@/hooks/usePersonalScreen';
 import { useRenderCount } from '@/hooks/useRenderCount';
 import { FontFamily } from '@/constants/fonts';
@@ -24,8 +24,6 @@ interface PersonalCardProps {
     textSecondary: string;
 }
 
-// La búsqueda filtra la cuadrícula con las mismas referencias de usuario:
-// sin `memo`, cada tecla repintaba todas las tarjetas visibles.
 export const PersonalCard = memo(function PersonalCard({
     item,
     index,
@@ -43,8 +41,7 @@ export const PersonalCard = memo(function PersonalCard({
     const photoUrl = item.foto ? `${BASE_URL}/img/users/${item.foto}` : null;
     const hasQR = !!item.qr_token;
 
-    // Glow neón en modo oscuro
-    const cardNeonGlow = isDark ? {
+const cardNeonGlow = isDark ? {
         shadowColor: accentColor,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.3,
@@ -103,7 +100,7 @@ export const PersonalCard = memo(function PersonalCard({
                             <Ionicons name={hasQR ? 'checkmark' : 'close'} size={10} color={accentText} />
                         </View>
                     </View>
-                    
+
                     <View style={styles.gridInfo}>
                         <Text style={[styles.gridUserName, { color: textPrimary }]} numberOfLines={1}>
                             {item.name}
@@ -112,7 +109,7 @@ export const PersonalCard = memo(function PersonalCard({
                             @{item.nick}
                         </Text>
                     </View>
-                    
+
                     {}
                     <View style={[
                         styles.qrStatusBadge, 

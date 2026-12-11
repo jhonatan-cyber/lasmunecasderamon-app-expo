@@ -1,9 +1,5 @@
 import type { MirrorDriver } from './driver';
 
-/**
- * Migraciones del espejo local. Igual que en el dashboard, una migración ya
- * aplicada **no se edita**: se agrega una nueva al final.
- */
 export interface MirrorMigration {
     version: number;
     name: string;
@@ -35,11 +31,8 @@ export const MIRROR_MIGRATIONS: readonly MirrorMigration[] = [
         version: 2,
         name: 'outbox_de_intenciones',
         statements: [
-            // Cola de intenciones (Fase 1): cada fila es trabajo que el usuario
-            // ya hizo en el dispositivo y todavía no confirmó el servidor. No
-            // guarda requests HTTP sino la intención de negocio, con su id como
-            // clave de idempotencia al enviarla.
-            `CREATE TABLE IF NOT EXISTS outbox (
+
+`CREATE TABLE IF NOT EXISTS outbox (
                 id TEXT PRIMARY KEY NOT NULL,
                 type TEXT NOT NULL,
                 payload TEXT NOT NULL,
@@ -72,10 +65,6 @@ const LEDGER_STATEMENT = `CREATE TABLE IF NOT EXISTS mirror_schema_migrations (
     applied_at INTEGER NOT NULL
 )`;
 
-/**
- * Migraciones que faltan aplicar, en orden ascendente. Es puro (no toca el
- * driver) para poder testear huecos y reaplicaciones.
- */
 export function planMigrations(
     applied: readonly number[],
     migrations: readonly MirrorMigration[] = MIRROR_MIGRATIONS
@@ -91,10 +80,6 @@ export function readAppliedVersions(driver: MirrorDriver): number[] {
     return rows.map(row => Number(row.version));
 }
 
-/**
- * Crea el ledger si hace falta y aplica las migraciones pendientes, cada una en
- * su propia transacción. Devuelve la versión del esquema resultante.
- */
 export function ensureMirrorSchema(
     driver: MirrorDriver,
     now: () => number = () => Date.now()

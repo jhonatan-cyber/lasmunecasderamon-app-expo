@@ -1,7 +1,6 @@
 
 export { type MetodoPago, type UserRole } from '@lasmunecasderamon/types';
 
-
 export interface ApiRes<T> {
   success: boolean;
   data: T;
@@ -30,7 +29,6 @@ export interface DashboardStats {
   svcCount: number;
 }
 
-/** Active service from /services/user where estado === 2 */
 export interface ActiveService {
   habitacion: string;
   estado: number;
@@ -40,7 +38,6 @@ export interface ActiveService {
   anfitrionas?: string;
 }
 
-/** Profile data returned by /users/profile and /users PUT */
 export interface UserProfileResponse {
   nick?: string;
   telefono?: string;

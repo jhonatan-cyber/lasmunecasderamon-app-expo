@@ -1,4 +1,4 @@
-import { apiClientSafe } from '@/api/client';
+import { gratificacionesService, usersService } from '@/services';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { showToast } from '@/utils/toast-lazy';
@@ -48,8 +48,8 @@ export function useGratificaciones() {
       setError('');
 
       const [gratificacionesRes, usersRes] = await Promise.all([
-        apiClientSafe('/gratifications', { signal }),
-        apiClientSafe('/users?status=active', { signal })
+        gratificacionesService.list(signal),
+        usersService.list('status=active', signal)
       ]);
 
       const gratificacionesData = (gratificacionesRes as any)?.data || [];
@@ -96,10 +96,7 @@ export function useGratificaciones() {
     async (payload: { usuario_id: string; monto: number; descripcion: string }) => {
       try {
         setSubmitting(true);
-        const response = await apiClientSafe('/gratifications', {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
+        const response = await gratificacionesService.create(payload);
 
         if (!(response as any)?.success) {
           throw new Error((response as any)?.message || 'No se pudo crear la gratificación');
@@ -132,9 +129,7 @@ export function useGratificaciones() {
     fetchData(true);
   }, [fetchData]);
 
-  // `new_gratificacion_request` / `gratificacion_processed` (SSE de admin):
-  // la lista abierta se refresca sin esperar al pull ni al reenfocado.
-  useEffect(() => {
+useEffect(() => {
     const subscription = eventBus.addListener(
       REALTIME_EVENT_NAMES.refreshGratificaciones,
       () => {

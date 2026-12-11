@@ -120,10 +120,7 @@ export function createOutboxRepository(
     const list = (sql: string, params: MirrorParam[] = []): OutboxIntent[] =>
         driver.getAll<OutboxRow>(...scoped(sql, params)).map(mapRow);
 
-    /**
-     * Cuenta las filas sin dueño para mantenerlas apartadas del drenado normal.
-     */
-    const countUnownedRows = (): number =>
+const countUnownedRows = (): number =>
         Number(
             driver.getFirst<{ total: number }>(
                 "SELECT COUNT(*) AS total FROM outbox WHERE owner_id IS NULL AND status IN ('pendiente', 'enviando', 'fallida')"
@@ -247,9 +244,8 @@ export function createOutboxRepository(
                     'DELETE FROM outbox WHERE status = ? AND COALESCE(applied_at, updated_at) < ?',
                     ['aplicada', now() - appliedOlderThanMs]
                 );
-                // Cap de seguridad: si aún hay demasiadas filas, se podan las
-                // aplicadas más viejas (nunca pendientes/enviando/fallidas recientes).
-                const total = countTotal();
+
+const total = countTotal();
                 if (total > OUTBOX_PRUNE_DEFAULTS.maxRows) {
                     driver.run(
                         `DELETE FROM outbox WHERE id IN (

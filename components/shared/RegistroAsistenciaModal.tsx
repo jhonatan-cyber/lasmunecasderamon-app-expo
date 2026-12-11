@@ -1,4 +1,4 @@
-import { apiClientSafe } from '@/api/client';
+import { attendanceService } from '@/services';
 import { QRScannerModal } from '@/components/shared/QRScannerModal';
 import { AnimatedView } from '@/components/ui/AnimatedView';
 import { useAccentColor } from '@/hooks/useAccentColor';
@@ -71,9 +71,8 @@ export const RegistroAsistenciaModal: React.FC<RegistroAsistenciaModalProps> = (
 
         setLoading(true);
         try {
-            const res = await apiClientSafe('/attendance/register', {
-                method: 'POST',
-                body: JSON.stringify({ qr_data: validation.data.qrData })
+            const res = await attendanceService.register({
+                qr_data: validation.data.qrData,
             });
             const attData = res as unknown as AttendanceRegisterResponse;
 
@@ -125,9 +124,8 @@ export const RegistroAsistenciaModal: React.FC<RegistroAsistenciaModalProps> = (
         setShowScanner(false);
         setLoading(true);
         try {
-            const res = await apiClientSafe('/attendance/register', {
-                method: 'POST',
-                body: JSON.stringify({ qr_data: validation.data.qrData })
+            const res = await attendanceService.register({
+                qr_data: validation.data.qrData,
             });
             const attData = res as unknown as AttendanceRegisterResponse;
 
@@ -454,5 +452,3 @@ const styles = StyleSheet.create({
         fontFamily: FontFamily.semibold,
     },
 });
-
-

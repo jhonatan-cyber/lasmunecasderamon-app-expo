@@ -16,7 +16,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { apiClientSafe } from "@/api/client";
+import { barService, productsService } from "@/services";
 import { getMirror, MIRROR_MAX_AGE_MS } from "@/services/mirror";
 import { useAccentColor } from "@/hooks/useAccentColor";
 import { BorderRadius } from '@/constants/spacing';
@@ -34,7 +34,7 @@ export type ShortMixer = {
   unidades?: number;
   ml_por_corto?: number;
   foto?: string;
-  /** Precio unitario de la bebida elegida (del catálogo de productos). */
+
   precio?: number;
 };
 
@@ -44,7 +44,7 @@ type MixerSourceItem = {
   nombre: string;
   presentacion_id?: string;
   cantidad: number;
-  /** Número del corto cuando la línea se configura por unidad. */
+
   unidad?: number;
   tipo_venta?: string;
   acompanamiento_corto?: ShortMixer;
@@ -94,12 +94,12 @@ export function ShotMixerSelector({
     Promise.all([
       getMirror().readThroughDetailed<any>(
         "bar:acompanamientos",
-        () => apiClientSafe("/bar?acompanamientos=1"),
+        () => barService.acompanamientos(),
         { maxAgeMs: MIRROR_MAX_AGE_MS.catalogo },
       ),
       getMirror().readThroughDetailed<any>(
         "bar:products",
-        () => apiClientSafe("/products?for_sale=1"),
+        () => productsService.forSale(),
         { maxAgeMs: MIRROR_MAX_AGE_MS.catalogo },
       ),
     ])
@@ -184,8 +184,7 @@ export function ShotMixerSelector({
   const distribute = (index: number, next: AcompanamientoBotellaItem[]) =>
     onChangeBottle?.(index, next);
 
-  /** Las unidades del carrito son por botella; el selector trabaja con el total. */
-  const aTotal = (sabores: AcompanamientoBotellaItem[], cantidad: number) =>
+const aTotal = (sabores: AcompanamientoBotellaItem[], cantidad: number) =>
     sabores.map((sabor) => ({ ...sabor, unidades: sabor.unidades * cantidad }));
   const aPorBotella = (sabores: AcompanamientoBotellaItem[], cantidad: number) =>
     sabores
@@ -269,9 +268,8 @@ export function ShotMixerSelector({
             requerido - otros,
             stockOf(sabor.presentacion_id),
           );
-          // Cada sabor se reparte por botella, así que el total avanza en
-          // múltiplos de la cantidad de botellas.
-          return Math.max(
+
+return Math.max(
             botellas,
             Math.floor(disponible / botellas) * botellas,
           );

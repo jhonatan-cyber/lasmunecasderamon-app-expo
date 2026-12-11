@@ -6,12 +6,6 @@ interface ControlledBaucherPhoto {
   setBaucherFoto: (foto: string | null) => void;
 }
 
-/**
- * Maneja el estado y la captura de foto de baucher para pagos por transferencia.
- *
- * Uso:
- *   const { baucherFoto, takeBaucherPhoto } = useBaucherPhoto('MiPantalla');
- */
 export function useBaucherPhoto(
   context: string,
   controlledPhoto?: ControlledBaucherPhoto,

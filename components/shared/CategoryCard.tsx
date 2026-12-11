@@ -20,14 +20,10 @@ interface CategoryCardProps {
     compact?: boolean;
 }
 
-/**
- * Mapea el nombre de una categoría a un ícono de Ionicons relevante.
- */
 function getCategoryIcon(name: string): string {
     const n = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    
-    // Bebidas alcohólicas
-    if (/cerve/.test(n)) return 'beer';
+
+if (/cerve/.test(n)) return 'beer';
     if (/vino/.test(n)) return 'wine';
     if (/cocktail|coctail/.test(n)) return 'wine';
     if (/licor/.test(n)) return 'flame';
@@ -36,18 +32,16 @@ function getCategoryIcon(name: string): string {
     if (/whisky|whisk(e|y)/.test(n)) return 'flame';
     if (/champagne|champán/.test(n)) return 'sparkles';
     if (/refresco|gaseosa|soda/.test(n)) return 'water';
-    
-    // Bebidas no alcohólicas
-    if (/cafe|café|coffee/.test(n)) return 'cafe';
+
+if (/cafe|café|coffee/.test(n)) return 'cafe';
     if (/té|te/.test(n)) return 'cafe';
     if (/agua/.test(n)) return 'water';
     if (/jugo/.test(n)) return 'juice';
     if (/smoothie/.test(n)) return 'cafe';
     if (/licuad/.test(n)) return 'cafe';
     if (/postre|postre/.test(n)) return 'ice-cream';
-    
-    // Comidas principales
-    if (/pizza/.test(n)) return 'pizza';
+
+if (/pizza/.test(n)) return 'pizza';
     if (/hamburguesa|burger/.test(n)) return 'fast-food';
     if (/pasta/.test(n)) return 'restaurant';
     if (/carne|steak|bife/.test(n)) return 'restaurant';
@@ -63,44 +57,38 @@ function getCategoryIcon(name: string): string {
     if (/empanada/.test(n)) return 'fast-food';
     if (/sandwich|sándwich/.test(n)) return 'fast-food';
     if (/wrap/.test(n)) return 'fast-food';
-    
-    // Entradas y snacks
-    if (/entrada|appetizer|aperitivo/.test(n)) return 'restaurant';
+
+if (/entrada|appetizer|aperitivo/.test(n)) return 'restaurant';
     if (/papa|potato|papas fritas/.test(n)) return 'fast-food';
     if (/snack|botana/.test(n)) return 'fast-food';
     if (/nugget/.test(n)) return 'fast-food';
     if (/alitas|wing/.test(n)) return 'fast-food';
     if (/nachos/.test(n)) return 'fast-food';
-    
-    // Panadería y repostería
-    if (/pan|bread/.test(n)) return 'restaurant';
+
+if (/pan|bread/.test(n)) return 'restaurant';
     if (/pastel|cake/.test(n)) return 'ice-cream';
     if (/torta/.test(n)) return 'ice-cream';
     if (/helado|ice cream/.test(n)) return 'ice-cream';
     if (/galleta|cookie/.test(n)) return 'ice-cream';
     if (/dona|donut/.test(n)) return 'ice-cream';
     if (/fruta/.test(n)) return 'leaf';
-    
-    // Desayunos
-    if (/desayuno|breakfast/.test(n)) return 'restaurant';
-    
-    // Genéricos
-    if (/bebida|drink|bebidas/.test(n)) return 'cafe';
+
+if (/desayuno|breakfast/.test(n)) return 'restaurant';
+
+if (/bebida|drink|bebidas/.test(n)) return 'cafe';
     if (/comida|food|plato/.test(n)) return 'restaurant';
-    
-    // Default
-    return 'pricetags';
+
+return 'pricetags';
 }
 
 const CategoryCardComponent = ({ item, index, onPress, compact = false }: CategoryCardProps) => {
     useRenderCount('CategoryCard', { itemId: item.id });
     const { accentColor, isDark, cardBg, textPrimary, textSecondary, borderColor, accentOnSurface, accentUi} = useAccentColor();
     const reducedMotion = useReducedMotion();
-    // Alterna el color del icono para que la rejilla no se vea plana.
+
     const tone = index % 2 === 0 ? accentColor : accentUi;
 
-    // Glow neón en modo oscuro con el color alternado
-    const neonGlow = isDark ? {
+const neonGlow = isDark ? {
         shadowColor: tone,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.3,
@@ -108,10 +96,7 @@ const CategoryCardComponent = ({ item, index, onPress, compact = false }: Catego
         elevation: 3,
     } : {};
 
-    // Animación de entrada escalonada. Se declara con `entering` en lugar de
-    // escribir shared values desde un efecto: así lo entiende el React Compiler
-    // y no hace falta listar dependencias a mano.
-    const entering = reducedMotion
+const entering = reducedMotion
         ? undefined
         : FadeIn.delay(index * 80).duration(400);
 

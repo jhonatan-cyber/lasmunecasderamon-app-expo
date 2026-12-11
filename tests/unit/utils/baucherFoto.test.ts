@@ -13,7 +13,6 @@ vi.mock("expo-image-manipulator", () => ({
   SaveFormat: { JPEG: "jpeg", PNG: "png", WEBP: "webp" },
 }));
 
-/** Contexto encadenable del manipulador: `resize()` devuelve siempre el mismo. */
 function contextoEncadenable() {
   const contexto = {
     resize: vi.fn(() => contexto),
@@ -71,7 +70,7 @@ describe("ajustarFotoBaucher", () => {
     const contexto = contextoEncadenable();
     const enorme = `${"C".repeat(BAUCHER_FOTO_MAX_CHARS + 1)}`;
     manipulador.manipulate.mockReturnValue(contexto);
-    // Primera y segunda pasada siguen pasando el tope; la tercera ya no.
+
     manipulador.saveAsync
       .mockResolvedValueOnce({ base64: enorme })
       .mockResolvedValueOnce({ base64: enorme })

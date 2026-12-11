@@ -71,6 +71,14 @@ export default function CajeroLayout() {
           options={{ title: "Compras", headerShown: false }}
         />
         <Stack.Screen
+          name="nueva-compra"
+          options={{ title: "Nueva compra", headerShown: false }}
+        />
+        <Stack.Screen
+          name="reposicion"
+          options={{ title: "Orden de compra", headerShown: false }}
+        />
+        <Stack.Screen
           name="pagos"
           options={{ title: "Pagos a trabajadores", headerShown: false }}
         />

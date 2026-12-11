@@ -73,33 +73,20 @@ export const isChampagneProduct = (producto: { categoria?: string; category_name
   return cat.includes("champagne") || cat.includes("champana") || cat.includes("shampana");
 };
 
-/** Mismo texto que `MENSAJE_CHAMPAGNE_SIN_CONFIGURAR` del dashboard. */
 export const MENSAJE_CHAMPAGNE_SIN_CONFIGURAR =
   "El producto de champaña no tiene configurada la tabla de precios por anfitrionas";
 
-/**
- * Sin máximo explícito ni tramos propios el producto no tiene precio por cantidad
- * de anfitrionas: la venta se bloquea (misma regla que `validarPedido` del
- * dashboard).
- */
 export const faltaConfiguracionChampagne = (
   maxAnfitrionas: unknown,
   tiers: { anfitrionas: number }[],
 ) => !(Number(maxAnfitrionas) > 0) && tiers.length === 0;
 
-/**
- * Tope de anfitrionas del producto: manda solo el máximo configurado. Un producto
- * de champaña sin máximo no tiene tramos cargados, así que no admite anfitrionas
- * hasta que se configure (misma regla que el dashboard). El resto admite una por
- * unidad.
- */
 export const getHostessLimit = (prod: { precio?: number; price?: number; max_anfitrionas?: number | null; categoria?: string }, qty: number = 1) => {
   const max = prod.max_anfitrionas;
   if (max !== null && max !== undefined && max > 0) return max * qty;
   return isChampagneProduct(prod) ? 0 : qty;
 };
 
-/** Un detalle nuevo que se suma a una cuenta ya abierta. */
 export interface CuentaUpdateDetalle {
   producto_id: string | number;
   precio: number;
@@ -110,12 +97,6 @@ export interface CuentaUpdateDetalle {
   isChampagne?: boolean;
 }
 
-/**
- * Body de `PUT /accounts/:id`: **incremento**, no reemplazo. El servidor suma
- * estos detalles a los que ya tiene la cuenta, y por eso el reintento sin red
- * tiene que ir con clave de idempotencia (si no, cargaría los productos dos
- * veces).
- */
 export interface CuentaUpdatePayload {
   detalles: CuentaUpdateDetalle[];
   usuarios: (string | number)[];
@@ -134,7 +115,7 @@ export interface BuildConsumptionsInput {
   selectedHabitacion: { id_habitacion?: string | number; id?: string | number } | null;
   selectedTime: number;
   extraTiempo: number;
-  /** `true` si ya hay un temporizador corriendo para esta cuenta. */
+
   hasExistingTimer: boolean;
 }
 
@@ -143,10 +124,6 @@ const idUsuario = (valor: any): number | null => {
   return id === undefined || id === null ? null : Number(id);
 };
 
-/**
- * Arma el incremento de consumos de forma pura, para que el mismo body viaje
- * por el camino directo y por la cola de intenciones.
- */
 export function buildConsumptionsPayload(input: BuildConsumptionsInput): CuentaUpdatePayload {
   const {
     cart,

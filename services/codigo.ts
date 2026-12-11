@@ -1,6 +1,7 @@
 import { apiClientSafe } from '@/api/client-safe';
 
 export const codigoService = {
-  actual: () =>
-    apiClientSafe('/code/current'),
+
+  actual: (options?: { signal?: AbortSignal; headers?: Record<string, string> }) =>
+    apiClientSafe('/code/current', options),
 };

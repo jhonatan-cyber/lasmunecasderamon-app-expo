@@ -3,13 +3,6 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAccentColor } from '@/hooks/useAccentColor';
 
-/**
- * Aviso de que la acción de esta pantalla **no** se puede hacer sin conexión.
- *
- * Es distinto del banner de la cola: ese dice qué se está guardando; este dice
- * qué no se puede hacer y por qué. Va pegado al botón que queda deshabilitado
- * para que el cajero no toque un botón muerto sin saber el motivo.
- */
 export interface OfflineBlockedNoticeProps {
     message: string;
     accentColor?: string;

@@ -23,7 +23,7 @@ const BAUCHER_DATA_URL = /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/
 const acompanamientoBotellaItemSchema = object({
   presentacion_id: string().min(1),
   unidades: number().int().min(1).max(1000),
-  /** Precio del acompañamiento: con él se calcula el recargo sobre el tope. */
+
   precio: number().min(0).optional(),
 });
 
@@ -203,7 +203,6 @@ export const ServiceCreateSchema = object({
   },
 );
 
-/** Solicitud de servicio que envía el garzón/barman a caja (`/service-requests`). */
 export const SolicitudServicioCreateSchema = object({
   codigo: string().min(1, "Codigo es requerido"),
   cliente_id: union([string(), number()]).nullable().optional(),
@@ -239,6 +238,28 @@ export const AnticipoRequestSchema = object({
 export const serverUserSchema = object({
   id: union([string(), number()]),
 }).passthrough();
+
+export const apiObjectSchema = object({}).passthrough();
+
+export const apiListSchema = array(apiObjectSchema);
+
+export const cajaStatusSchema = object({
+  hasOpenCaja: boolean().optional(),
+}).passthrough();
+
+export const serviceSnapshotSchema = object({
+  estado: union([number(), string()]).optional(),
+  habitacion_id: union([number(), string()]).optional(),
+  habitacion_nombre: string().optional(),
+  habitacion_numero: union([number(), string()]).optional(),
+  cliente_id: union([number(), string()]).nullish(),
+  cliente_nombre: string().optional(),
+  anfitrionas_ids: union([string(), array(union([number(), string()]))]).optional(),
+}).passthrough();
+
+export type ApiObject = z.infer<typeof apiObjectSchema>;
+export type CajaStatus = z.infer<typeof cajaStatusSchema>;
+export type ServiceSnapshot = z.infer<typeof serviceSnapshotSchema>;
 
 export const configurationsSchema = object({
   comisiones: object({

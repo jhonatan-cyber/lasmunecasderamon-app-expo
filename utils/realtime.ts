@@ -22,8 +22,6 @@ export type RealtimePayload = {
   [key: string]: any;
 };
 
-// Listas alineadas con el catálogo único del dashboard:
-// lasemasderamon-dashboard/lib/api/sseEvents.ts (SSE_EVENTS).
 const DASHBOARD_REFRESH_EVENTS = new Set([
   "new_order",
   "new_service_request",

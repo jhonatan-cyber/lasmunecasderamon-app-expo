@@ -15,11 +15,10 @@ export interface SaleInventoryFields {
     nombre?: string;
     precio?: number;
   };
-  /** Exceso por unidad del producto cuando el acompañamiento supera el tope. */
+
   recargo_acompanamiento?: number;
 }
 
-/** Conserva el consumo al pasar de pedido a cuenta y de cuenta a venta. */
 export function saleInventoryFields(
   source: SaleInventoryFields & {
     configuracion_venta?: SaleInventoryFields | string | null;

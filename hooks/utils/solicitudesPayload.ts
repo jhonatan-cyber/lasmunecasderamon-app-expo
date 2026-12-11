@@ -4,11 +4,11 @@ import {
   saleInventoryFields,
   type SaleInventoryFields,
 } from "@/hooks/utils/saleInventoryFields";
-import type { PedidoItem } from "@/hooks/types/solicitudesTypes";
+import type { PedidoItem } from "@/types/solicitudes";
 
 export interface PedidoDetalle extends SaleInventoryFields {
   id_pedido?: string;
-  /** Nombre del archivo del baucher en el servidor (solo transferencia). */
+
   baucher_foto?: string | null;
   configuracion_venta?: SaleInventoryFields;
   comision?: number;
@@ -67,7 +67,6 @@ interface BuildSalesPayloadParams {
   duracionMinutos: number;
 }
 
-/** Arma el payload de cobro de un pedido, incluida la propina y el prepago. */
 export function buildSalesSubmitPayload({
   pedido,
   detalles,
@@ -156,7 +155,6 @@ interface BuildAccountPayloadParams {
   duracionMinutos: number;
 }
 
-/** Arma el payload de una cuenta abierta a partir del pedido cobrado. */
 export function buildAccountPayload({
   codigo,
   pedido,

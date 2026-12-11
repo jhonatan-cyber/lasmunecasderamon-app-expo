@@ -3,9 +3,9 @@ import { apiClientSafe } from '@/api/client-safe';
 export type CatalogoColacion = 'productos' | 'analcoholicas';
 
 export interface DefinicionCatalogoColacion {
-  /** Parámetro de query que entiende el endpoint de catálogo. */
+
   parametroCatalogo: string;
-  /** Categoría protegida exigida; null = cualquier producto habilitado. */
+
   categoriaSistema: string | null;
 }
 
@@ -23,22 +23,17 @@ export interface ReglaColacionResponse {
   topesPorRol?: Record<string, number>;
 }
 
-/** Regla compartida de colación servida por el dashboard. La app no repite el
- * mapeo rol → catálogo ni la categoría protegida: los consume de acá.
- */
 export const colacionesService = {
   regla: (signal?: AbortSignal) =>
     apiClientSafe<ReglaColacionResponse>('/meals/rule', { signal }),
-  /** Anfitriona (`productos`) o barman/cajero/garzón (`analcoholicas`). */
+
   catalogo: (
     regla: ReglaColacionResponse,
     catalogo: CatalogoColacion,
     signal?: AbortSignal,
   ) => apiClientSafe(urlCatalogoColacion(regla, catalogo), { signal }),
-  /** Sin `fecha` el servidor filtra por la fecha de negocio; con `caja_id`
-   * filtra por el turno de caja y la fecha deja de importar.
-   */
-  listar: (params: { fecha?: string; caja_id?: string }, signal?: AbortSignal) => {
+
+listar: (params: { fecha?: string; caja_id?: string }, signal?: AbortSignal) => {
     const q = new URLSearchParams();
     if (params.fecha) q.set('fecha', params.fecha);
     if (params.caja_id) q.set('caja_id', params.caja_id);
@@ -61,7 +56,6 @@ export const colacionesService = {
     }),
 };
 
-/** Regla del rol (case-insensitive), o null si ese rol no recibe colación. */
 export function reglaPorRol(
   regla: ReglaColacionResponse,
   rol?: string | null,
@@ -69,21 +63,16 @@ export function reglaPorRol(
   return regla.roles[(rol ?? '').trim().toLowerCase()] ?? null;
 }
 
-/** URL del catálogo de colación con el parámetro que indica el servidor.
- * El backend devuelve el endpoint con prefijo `/api` (ej. `/api/products/for-sale`),
- * pero `apiClientSafe` ya agrega ese prefijo automáticamente. Se quita para evitar
- * duplicarlo (`/api/api/products/for-sale` → 404). */
 export function urlCatalogoColacion(
   regla: ReglaColacionResponse,
   catalogo: CatalogoColacion,
 ): string {
   const { parametroCatalogo } = regla.catalogos[catalogo];
-  // Quitar prefijo /api que ya agrega apiClientSafe via API_URL
+
   const endpoint = regla.endpointCatalogo.replace(/^\/api\b/, '');
   return `${endpoint}?${parametroCatalogo}=true`;
 }
 
-/** Ml que se descuenta del bar al registrar la colación. */
 export function mlDeColacion(producto: ColacionProducto) {
   const opcion = (producto.opciones_venta || []).find((o) => o.tipo === 'botella');
   if (opcion?.ml_colacion) return Number(opcion.ml_colacion);
@@ -91,7 +80,6 @@ export function mlDeColacion(producto: ColacionProducto) {
   return Number.isFinite(mlBotella) && mlBotella > 0 ? mlBotella : 0;
 }
 
-/** Acompanamiento configurado en la transferencia de esa presentación. */
 export function acompanamientoDeColacion(producto: ColacionProducto) {
   const opcion = (producto.opciones_venta || []).find((o) => o.tipo === 'botella');
   const propio =
@@ -103,10 +91,6 @@ export function acompanamientoDeColacion(producto: ColacionProducto) {
   return { unidades, ml: ml > 0 ? ml : null };
 }
 
-/** Bebidas que puede recibir una colación como acompañamiento: el mismo
- * catálogo de analcohólicas que ven cajero/garzón/barman, sin la bebida
- * elegida y con stock de bar suficiente para las unidades configuradas.
- */
 export function acompanamientosDeColacion(
   catalogo: ColacionProducto[],
   producto: ColacionProducto | null,

@@ -1,8 +1,8 @@
 import { apiClientSafe } from '@/api/client-safe';
 
 export const anticiposService = {
-  list: () =>
-    apiClientSafe('/advances'),
+  list: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/advances', { signal }),
 
   update: (id: string | number, data: Record<string, unknown>) =>
     apiClientSafe(`/advances/${id}`, {
@@ -10,8 +10,8 @@ export const anticiposService = {
       body: JSON.stringify(data),
     }),
 
-  solicitudes: () =>
-    apiClientSafe('/advances/requests'),
+  solicitudes: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/advances/requests', { signal }),
 
   createSolicitud: (data: Record<string, unknown>) =>
     apiClientSafe('/advances/requests', {
@@ -19,9 +19,9 @@ export const anticiposService = {
       body: JSON.stringify(data),
     }),
 
-  getUserAnticipos: () =>
-    apiClientSafe('/advances/user'),
+  getUserAnticipos: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/advances/user', { signal }),
 
-  getMaximo: () =>
-    apiClientSafe('/advances/max'),
+  getMaximo: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/advances/max', { signal }),
 };

@@ -41,6 +41,11 @@ vi.mock('react-native-sse', () => {
 });
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+vi.mock('@/api/base-url', () => ({
+  API_URL: 'http://localhost:3000/api',
+  BASE_URL: 'http://localhost:3000',
+}));
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
     getQueryData: h.getQueryData,

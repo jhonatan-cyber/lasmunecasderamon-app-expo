@@ -1,1 +1,1 @@
-export { default } from '@/components/screens/HorasExtrasScreen';
+export { default } from '@/features/horas-extras/screens/HorasExtrasScreen';

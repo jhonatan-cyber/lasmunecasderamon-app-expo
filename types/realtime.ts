@@ -1,4 +1,4 @@
-/** Raw timer data from the API */
+
 export interface TimerRawData {
   servicioId: string;
   roomId: string;
@@ -37,7 +37,6 @@ export interface TimerRawData {
   habitacion_id?: string;
 }
 
-/** Generic SSE event payload structure — data is flexible to accommodate different event types */
 export interface SSEPayload {
   type: string;
   data?: Record<string, unknown>;

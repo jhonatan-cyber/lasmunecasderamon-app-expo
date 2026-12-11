@@ -16,9 +16,6 @@ export type MetodoPago =
   | 'prepago'
   | 'mixto';
 
-// ─── Entity Types ───────────────────────────────────────────────
-
-/** Normalized Room/Habitacion entity from API */
 export interface Habitacion {
   id: number | string;
   id_habitacion?: number | string;
@@ -34,7 +31,6 @@ export interface Habitacion {
   comision_anfitriona?: number;
 }
 
-/** Normalized Hostess/Anfitriona entity from API */
 export interface Anfitriona {
   id: number | string;
   id_usuario?: number | string;
@@ -46,7 +42,6 @@ export interface Anfitriona {
   status?: number;
 }
 
-/** Normalized Client/Cliente entity from API */
 export interface Cliente {
   id: number | string;
   id_cliente?: number | string;
@@ -58,11 +53,11 @@ export interface Cliente {
   last_name?: string;
   phone?: string;
   saldo: number;
+  saldo_prepago?: number;
   deuda: number;
   status?: number;
 }
 
-/** Normalized Product/Producto entity from API */
 export interface Producto {
   id: string | number;
   id_producto?: string | number;
@@ -81,15 +76,8 @@ export interface Producto {
   foto?: string;
 }
 
-/** Service states as stored in `servicios.estado` */
 export type ServicioEstado = 0 | 1 | 2 | 3 | 4;
 
-/**
- * Normalized Service entity used by the app.
- *
- * `/services` already ships totals and commissions from the server; `/services/user`
- * ships per-user commission. `mapServicio` unifies both shapes into this one.
- */
 export interface Servicio {
   id_servicio: number;
   codigo: string;
@@ -104,7 +92,7 @@ export interface Servicio {
   sub_total: number;
   total: number;
   metodo_pago: MetodoPago;
-  /** Comisión que le corresponde al usuario que consulta (`/services/user`). */
+
   comision_usuario: number;
   comision_individual: number;
   total_comision: number;
@@ -112,7 +100,7 @@ export interface Servicio {
   habitacion: string;
   habitacion_id?: number | string | null;
   habitacion_comision: number;
-  /** Nombres de las anfitrionas separados por coma (formato de la API). */
+
   anfitriona: string;
   anfitrionas_ids: string[];
   anfitrionas_fotos: string[];
@@ -128,7 +116,6 @@ export interface Servicio {
   pagos_mixtos?: unknown[];
 }
 
-/** Product Category */
 export interface Categoria {
   id: number;
   name: string;
@@ -139,7 +126,6 @@ export interface Categoria {
   status?: number;
 }
 
-/** Cart Item used in new account and new sale flows */
 export interface CartItem {
   id?: string | number;
   id_producto: string | number;
@@ -153,7 +139,6 @@ export interface CartItem {
   isChampagne: boolean;
 }
 
-/** Cart Item for venta flow (uses different field names) */
 export interface CartItemVenta {
   id?: string | number;
   id_producto?: string | number;
@@ -173,21 +158,18 @@ export interface CartItemVenta {
   categoria?: string;
 }
 
-/** Hostess commission distribution entry */
 export interface HostessDist {
   id: string;
   name: string;
   amount: number;
 }
 
-/** Commission preview result */
 export interface CommissionPreview {
   totalCommission: number;
   assignedCommission: number;
   hostessDistribution: HostessDist[];
 }
 
-/** Category with loaded products (used in modal) */
 export interface CategoriaConProductos extends Categoria {
   products?: Producto[];
 }

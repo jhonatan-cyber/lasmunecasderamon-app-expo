@@ -10,7 +10,7 @@ vi.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) => <div>{`redirect:${href}`}</div>,
 }));
 
-vi.mock('@/app/(app)/garzon/entradas', () => ({
+vi.mock('@/features/entradas/screens/GarzonEntradasScreen', () => ({
   default: () => <div>entradas-garzon</div>,
 }));
 

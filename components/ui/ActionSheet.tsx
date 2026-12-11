@@ -24,11 +24,6 @@ export interface ActionSheetProps {
   cancelLabel?: string;
 }
 
-/**
- * Reusable action sheet modal.
- * Extracts the common pattern shared by CuentaActionSheet and VentaActionSheet:
- * overlay, handle, title, subtitle, list of icon+label actions, and cancel button.
- */
 export const ActionSheet: React.FC<ActionSheetProps> = ({
   visible,
   onClose,
@@ -48,17 +43,15 @@ export const ActionSheet: React.FC<ActionSheetProps> = ({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        {/* El fondo es un hermano del sheet: así tocar dentro no lo cierra.
-            Antes era su padre, y un toque en el título o en el padding
-            alcanzaba al overlay y cerraba el sheet. */}
-        <Pressable
+
+<Pressable
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Cerrar"
         />
         <View style={[styles.sheet, { backgroundColor: cardBg, borderColor: `${accentColor}40`, borderWidth: 1, borderBottomWidth: 0, paddingBottom: 40 + insets.bottom }]}>
-          {/* Header */}
+
           <View style={styles.header}>
             <View style={[styles.handle, { backgroundColor: `${accentColor}60` }]} />
             <Text style={[styles.title, { color: textPrimary }]}>{title}</Text>
@@ -67,8 +60,7 @@ export const ActionSheet: React.FC<ActionSheetProps> = ({
             )}
           </View>
 
-          {/* Actions */}
-          {items.map((item, index) => (
+{items.map((item, index) => (
             <Pressable
               key={`${item.label}-${index}`}
               disabled={item.disabled}
@@ -91,8 +83,7 @@ export const ActionSheet: React.FC<ActionSheetProps> = ({
             </Pressable>
           ))}
 
-          {/* Cancel */}
-          <Pressable
+<Pressable
             style={[styles.cancelBtn, { backgroundColor: `${accentColor}15`, borderColor: `${accentColor}40` }]}
             onPress={onClose}
             accessibilityRole="button"
@@ -117,9 +108,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: BorderRadius.card,
     borderTopRightRadius: BorderRadius.card,
     padding: 24,
-    // `paddingBottom` se aplica en runtime (40 + safe area inferior) para que
-    // el botón de cancelar no quede bajo el indicador de inicio del iPhone.
-  },
+
+},
   header: {
     alignItems: 'center',
     marginBottom: 20,

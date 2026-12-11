@@ -155,27 +155,25 @@ export const PremiumTabBar = ({
     const compact = isLandscape && !isTablet;
     const insets = useSafeAreaInsets();
 
-    // Guardia defensiva: state.routes y state.index pueden ser undefined durante
-    // la inicialización de React Navigation.
-    const routes = state.routes ?? [];
+const routes = state.routes ?? [];
     const currentIndex = state.index ?? 0;
 
-    // Micro-animación de scale para cada tab — se crean directamente en el cuerpo
-    // del componente (no dentro de useMemo) para cumplir con las reglas de hooks
-    // de React. Se usa un número fijo máximo de 6 tabs, suficiente para cualquier
-    // configuración de navegación de la app.
-    const MAX_TABS = 6;
+const MAX_TABS = 10;
     const sv0 = useSharedValue(1);
     const sv1 = useSharedValue(1);
     const sv2 = useSharedValue(1);
     const sv3 = useSharedValue(1);
     const sv4 = useSharedValue(1);
     const sv5 = useSharedValue(1);
-    const tabScales: SharedValue<number>[] = [sv0, sv1, sv2, sv3, sv4, sv5];
+    const sv6 = useSharedValue(1);
+    const sv7 = useSharedValue(1);
+    const sv8 = useSharedValue(1);
+    const sv9 = useSharedValue(1);
+    const tabScales: SharedValue<number>[] = [sv0, sv1, sv2, sv3, sv4, sv5, sv6, sv7, sv8, sv9];
 
     useEffect(() => {
         if (!routes.length) return;
-        const scales = [sv0, sv1, sv2, sv3, sv4, sv5];
+        const scales = [sv0, sv1, sv2, sv3, sv4, sv5, sv6, sv7, sv8, sv9];
         for (let i = 0; i < Math.min(routes.length, MAX_TABS); i++) {
             const isActive = currentIndex === i;
             const sv = scales[i];
@@ -185,12 +183,9 @@ export const PremiumTabBar = ({
                 sv.value = withSpring(isActive ? 1.08 : 1, { damping: 15, stiffness: 200 });
             }
         }
-    }, [currentIndex, routes.length, reducedMotion, sv0, sv1, sv2, sv3, sv4, sv5]);
+    }, [currentIndex, routes.length, reducedMotion, sv0, sv1, sv2, sv3, sv4, sv5, sv6, sv7, sv8, sv9]);
 
-    // El texto de la barra se mide contra el color plano del acento: blanco
-    // en los acentos profundos y casi negro en los neón luminosos. Ambos
-    // superan 4.5:1 (ver `resolveAccentSurface`).
-    const activeTintColor = gradientText;
+const activeTintColor = gradientText;
     const inactiveTintColor = gradientTextMuted;
     const borderColor = gradientControlBorder;
 
@@ -203,12 +198,10 @@ export const PremiumTabBar = ({
                 styles.tabBarWrapper,
                 compact && styles.tabBarWrapperCompact,
                 {
-                    // El fondo sólido del envoltorio evita que asome ningún color
-                    // claro (blanco) por las esquinas redondeadas de la barra.
-                    backgroundColor: accentColor,
-                    // La sombra de la barra más el halo neón del acento: la luz
-                    // que escapa del color hacia el contenido.
-                    boxShadow: `0 -4px 16px rgba(0,0,0,0.18), ${accentGlow}`,
+
+backgroundColor: accentColor,
+
+boxShadow: `0 -4px 16px rgba(0,0,0,0.18), ${accentGlow}`,
                 },
             ]}
         >
@@ -227,8 +220,7 @@ export const PremiumTabBar = ({
                 const descriptor = descriptors[route.key];
                 const options = descriptor?.options;
 
-                // Si no hay descriptor ni options, saltar esta ruta para evitar crash.
-                if (!options) return null;
+if (!options) return null;
                 if (estaOculta(options)) return null;
 
                 const label =
@@ -253,8 +245,7 @@ export const PremiumTabBar = ({
 
                 const labelText = typeof label === 'string' ? label : route.name;
 
-                // Guardia: si tabScales[index] no existe, no renderizar este tab.
-                const tabScale = tabScales[index];
+const tabScale = tabScales[index];
                 if (!tabScale) return null;
 
                 return (
@@ -297,9 +288,8 @@ const styles = StyleSheet.create({
         shadowRadius: 16,
         elevation: 16,
     },
-    // En horizontal la barra es más baja y la sombra más corta: con la pantalla
-    // reducida, una sombra amplia se ve pesada y roba altura.
-    tabBarWrapperCompact: {
+
+tabBarWrapperCompact: {
         borderTopLeftRadius: 20,
         borderTopRightRadius: 20,
         shadowOffset: { width: 0, height: -3 },
@@ -344,9 +334,8 @@ const styles = StyleSheet.create({
     tabLabelInactive: {
         fontFamily: FontFamily.semibold,
     },
-    // Cuadrado fijo con radio = mitad del lado: así el fondo del ítem activo
-    // siempre es un círculo perfecto y no una píldora o un cuadrado redondeado.
-    iconSlot: {
+
+iconSlot: {
         width: 34,
         height: 34,
         borderRadius: BorderRadius.full,

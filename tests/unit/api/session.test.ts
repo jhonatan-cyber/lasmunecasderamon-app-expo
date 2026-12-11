@@ -4,13 +4,8 @@ import { InvalidResponseError, NetworkError, TimeoutError, UnauthorizedError, ht
 import logger from '@/utils/logger';
 import { TokenStorage } from '@/utils/tokenStorage';
 
-// Mock de @/api/token para mantener un token en memoria durante los tests.
-// getTokenInMemory() retorna null por diseño en producción, pero los tests
-// necesitan un valor controlable.
 let testToken: string | null = 'viejo';
 
-// Mock de TokenStorage ANTES de mockear @/api/token para que refreshAccessToken
-// (la función real) actualice testToken cuando guarda/lee/borra tokens.
 vi.mock('@/utils/tokenStorage', () => ({
   TokenStorage: {
     saveToken: vi.fn(async (t: string) => { testToken = t; }),
@@ -23,9 +18,8 @@ vi.mock('@/utils/tokenStorage', () => ({
 
 vi.mock('@/api/token', async importOriginal => {
   const actual = await importOriginal<typeof import('@/api/token')>();
-  // Mantener los handlers reales (Sets) para que notifyUnauthorized/Forbidden/Confirmed
-  // funcionen correctamente con setUnauthorizedHandler/setForbiddenHandler/setSessionConfirmedHandler.
-  return {
+
+return {
     ...actual,
     getTokenInMemory: () => testToken,
     getTokenInMemoryAsync: () => Promise.resolve(testToken ?? null),
@@ -34,7 +28,6 @@ vi.mock('@/api/token', async importOriginal => {
   };
 });
 
-// Importar del módulo mockeado para usar en los tests.
 const { getTokenInMemory, setTokenInMemory, setUnauthorizedHandler, setSessionConfirmedHandler, refreshAccessToken } = await import('@/api/token');
 
 vi.mock('@/api/base-url', () => ({ API_URL: 'http://dashboard.test/api' }));
@@ -42,7 +35,6 @@ vi.mock('@/api/retry', async importOriginal => ({
   ...await importOriginal<typeof import('@/api/retry')>(),
   delay: vi.fn(() => Promise.resolve()),
 }));
-
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 const unauthorized = vi.fn();
@@ -168,9 +160,8 @@ describe('peticiones con renovación de sesión', () => {
   });
 
   it('reporta tiempo agotado cuando el cuerpo llega cortado por el timeout', async () => {
-    // En React Native el abort a mitad del cuerpo no llega como AbortError: el
-    // texto queda incompleto y el parseo falla. El motivo real es el tiempo.
-    vi.useFakeTimers();
+
+vi.useFakeTimers();
     vi.stubGlobal('fetch', vi.fn((_url: string, options: RequestInit) => new Promise(resolve => {
       options.signal?.addEventListener('abort', () => resolve(new Response('{"success":tru', { status: 200 })), { once: true });
     })));

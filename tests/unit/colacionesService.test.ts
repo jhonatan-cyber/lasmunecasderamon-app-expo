@@ -74,9 +74,8 @@ describe('regla compartida de colación', () => {
   });
 
   it('construye la URL del catálogo sin prefijo /api (apiClientSafe lo agrega)', () => {
-    // El backend devuelve /api/products/for-sale, pero urlCatalogoColacion
-    // quita el prefijo /api porque apiClientSafe ya lo agrega vía API_URL.
-    expect(urlCatalogoColacion(regla, 'productos')).toBe(
+
+expect(urlCatalogoColacion(regla, 'productos')).toBe(
       '/products/for-sale?solo_colaciones=true',
     );
     expect(urlCatalogoColacion(regla, 'analcoholicas')).toBe(

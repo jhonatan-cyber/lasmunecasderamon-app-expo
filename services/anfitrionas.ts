@@ -1,9 +1,9 @@
 import { apiClientSafe } from '@/api/client-safe';
 
 export const anfitrionasService = {
-  list: () =>
-    apiClientSafe('/hostesses'),
+  list: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/hostesses', { signal }),
 
-  listDisponibles: () =>
-    apiClientSafe('/hostesses/available'),
+  listDisponibles: <T = unknown>(signal?: AbortSignal) =>
+    apiClientSafe<T>('/hostesses/available', { signal }),
 };

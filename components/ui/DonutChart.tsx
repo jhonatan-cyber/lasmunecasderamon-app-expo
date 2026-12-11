@@ -27,8 +27,7 @@ export const DonutChart = ({ percent, color, size = 140, strokeWidth = 10, label
     const textPrimary = isDark ? '#FFFFFF' : '#1E293B';
     const textSecondary = isDark ? '#94A3B8' : '#64748B';
 
-    // Glow neón en modo oscuro alrededor del anillo
-    const neonGlow = isDark ? {
+const neonGlow = isDark ? {
         shadowColor: color,
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.4,

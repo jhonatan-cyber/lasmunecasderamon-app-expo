@@ -76,9 +76,8 @@ export const ProductCard = React.memo(
     const selectedVariant =
       availableVariants.find((variant) => variant.id === selectedVariantId) ||
       availableVariants[0];
-    // Suscribirse al store para que el modal se actualice cuando el carrito cambie
-    // (ej: al agregar producto desde dentro del modal con quantity === 0).
-    const cart = useCartStore((state) => state.cart);
+
+const cart = useCartStore((state) => state.cart);
     const cartItemsByVariantId = new Map(
       cart.map((item) => [item.product.id, item]),
     );
@@ -86,7 +85,7 @@ export const ProductCard = React.memo(
     const getVariantQuantity = (variant: Product) =>
       cartItemsByVariantId.get(variant.id)?.quantity ??
       (cartItem?.product.id === variant.id ? cartItem.quantity : 0);
-    // Guardar referencia al cartItem anterior para detectar cuando se limpia
+
     const prevCartRef = React.useRef({
       productId: selectedVariant.id,
       item: storeCartItem,
@@ -96,13 +95,12 @@ export const ProductCard = React.memo(
       prevCartRef.current.productId === selectedVariant.id &&
       prevCartRef.current.item !== undefined;
     prevCartRef.current = { productId: selectedVariant.id, item: storeCartItem };
-    // Guardar referencia al length anterior del carrito para detectar cuando se limpia
+
     const prevCartLengthRef = React.useRef(cart.length);
     const cartWasCleared = cart.length === 0 && prevCartLengthRef.current > 0;
     prevCartLengthRef.current = cart.length;
-    // Limpiar selecciones al vaciar el carrito o quitar la modalidad activa.
-    // En grupos, mantener abierto el modal para continuar agregando opciones.
-    useEffect(() => {
+
+useEffect(() => {
       if (cartWasCleared || wasCleared) {
         setLocalQty(0);
         setPendingShortMixers([]);
@@ -112,23 +110,19 @@ export const ProductCard = React.memo(
         }
       }
     }, [availableVariants.length, cartWasCleared, wasCleared, open]);
-    // Usar el item del store si está disponible, sino la prop (para compatibilidad).
-    // Si se detectó que se limpió, forzar un cartItem vacío para borrar selecciones.
-    const effectiveCartItem = wasCleared
+
+const effectiveCartItem = wasCleared
       ? undefined
       : storeCartItem ||
         (cartItem?.product.id === selectedVariant.id ? cartItem : undefined);
     const selectedProduct = effectiveCartItem?.product || selectedVariant;
     const quantity = effectiveCartItem?.quantity || 0;
-    // Inicia en 0 para que el usuario elija la cantidad
+
     const [localQty, setLocalQty] = useState(0);
-    // El contador muestra las unidades totales seleccionadas: las que ya
-    // están en el pedido más las pendientes del contador.
-    const selectedQty = quantity + localQty;
-    // Acompañamiento elegido antes de agregar el producto al pedido. Se aplica
-    // al carrito recién cuando el producto se suma, igual que en el dashboard.
-    // Para cortos hay una bebida por unidad: el índice es el corto a agregar.
-    const [pendingShortMixers, setPendingShortMixers] = useState<
+
+const selectedQty = quantity + localQty;
+
+const [pendingShortMixers, setPendingShortMixers] = useState<
       (ShortMixer | undefined)[]
     >([]);
     const [pendingBottleMixers, setPendingBottleMixers] = useState<
@@ -146,9 +140,8 @@ export const ProductCard = React.memo(
       ? selectedQty < 99
       : selectedProduct.stock_bar == null ||
         reservedBottleStock + localQty < Number(selectedProduct.stock_bar);
-    // Bebida actual de cada unidad que ya está en el carrito. Los items
-    // antiguos guardaban una sola bebida para toda la línea.
-    const currentShortMixers: (ShortMixer | undefined)[] = Array.from(
+
+const currentShortMixers: (ShortMixer | undefined)[] = Array.from(
       { length: quantity },
       (_, index) =>
         effectiveCartItem?.shortMixers !== undefined
@@ -157,27 +150,25 @@ export const ProductCard = React.memo(
     );
     const hasCommission = Number(selectedProduct.commission) > 0;
     const saleTypeLabel = getSaleTypeLabel(selectedProduct);
-    // Límite total de anfitrionas basado en la cantidad (para validación).
+
     const hostessLimit =
       selectedProduct.tipo_venta === "shot"
         ? selectedQty
         : getHostessLimit(selectedProduct, selectedQty);
-    // Límite por unidad del producto (para mostrar en el selector).
+
     const hostessLimitPerUnit =
       selectedProduct.tipo_venta === "shot"
         ? 1
         : (selectedProduct.max_anfitrionas !== null && selectedProduct.max_anfitrionas !== undefined && selectedProduct.max_anfitrionas > 0
             ? selectedProduct.max_anfitrionas
             : 1);
-    // Solo se monta el selector si el producto realmente lleva acompañamiento;
-    // así el modal no consulta el bar para productos que no lo necesitan.
-    const needsMixer =
+
+const needsMixer =
       selectedProduct.tipo_venta === "shot"
         ? requiresShortMixer(selectedProduct)
         : bottleMixerUnits(selectedProduct) > 0;
-    // Corto anfitriona sin ml configurados: el dashboard avisa en el modal que
-    // falta esa configuración en vez de mostrar una lista de bebidas.
-    const missingHostessMixerMl =
+
+const missingHostessMixerMl =
       selectedProduct.tipo_venta === "shot" &&
       Boolean(selectedProduct.shot_anfitriona) &&
       hostessMixerMl(selectedProduct) <= 0;
@@ -192,9 +183,8 @@ export const ProductCard = React.memo(
       setPendingBottleMixers(undefined);
       setOpen(true);
     };
-    // Garantizar que al abrir el modal, las selecciones pendientes estén limpias
-    // incluso si el carrito se vaciÃ³ mientras el modal estaba cerrado.
-    useEffect(() => {
+
+useEffect(() => {
       if (open) {
         setPendingShortMixers([]);
         setPendingBottleMixers(undefined);
@@ -207,9 +197,7 @@ export const ProductCard = React.memo(
       setPendingBottleMixers(undefined);
     };
 
-    // Aplica las bebidas elegidas para las unidades nuevas. Debe llamarse
-    // después de sumar las unidades para que el item exista en el carrito.
-    const applyPendingShortMixers = (baseQuantity: number, added: number) => {
+const applyPendingShortMixers = (baseQuantity: number, added: number) => {
       if (!isShort || added <= 0) return;
       const next = [
         ...Array.from({ length: baseQuantity }, (_, index) =>
@@ -225,8 +213,7 @@ export const ProductCard = React.memo(
       useCartStore.getState().updateItemShortMixers(selectedProduct.id, next);
     };
 
-    // El reparto de sabores de botella se configura una vez por línea.
-    const applyPendingBottleMixers = () => {
+const applyPendingBottleMixers = () => {
       if (quantity > 0) return;
       if (pendingBottleMixers?.length)
         useCartStore
@@ -234,11 +221,7 @@ export const ProductCard = React.memo(
           .updateItemBottleMixers(selectedProduct.id, pendingBottleMixers);
     };
 
-    // Si el usuario configura anfitriona/habitación antes de pulsar "Agregar",
-    // las unidades del contador deben existir en el carrito para que el
-    // selector del garzón pueda asignarlas. Se materializan en ese momento y
-    // se conservan sus acompañamientos pendientes.
-    const materializeDraftUnits = () => {
+const materializeDraftUnits = () => {
       if (localQty <= 0) return;
       const added = isShort ? Math.min(localQty, 99 - quantity) : localQty;
       for (let i = 0; i < added; i++) onAdd(selectedProduct);
@@ -250,9 +233,8 @@ export const ProductCard = React.memo(
 
     const handleConfigure = (type: "hostess" | "room") => {
       if (selectedQty <= 0) return;
-      // El modal de configuración trabaja sobre el carrito, así que primero
-      // se suman las unidades elegidas en el contador.
-      if (localQty > 0) materializeDraftUnits();
+
+if (localQty > 0) materializeDraftUnits();
       onConfigPress(selectedProduct.id, type);
     };
 
@@ -276,9 +258,8 @@ export const ProductCard = React.memo(
 
     const handleAgregar = () => {
       if (localQty > 0) {
-        // Los cortos se guardan agrupados por producto, pero cada unidad
-        // conserva su propia bebida hasta separar el pedido.
-        const added = isShort ? Math.min(localQty, 99 - quantity) : localQty;
+
+const added = isShort ? Math.min(localQty, 99 - quantity) : localQty;
         for (let i = 0; i < added; i++) onAdd(selectedProduct);
         applyPendingShortMixers(quantity, added);
         applyPendingBottleMixers();
@@ -291,8 +272,7 @@ export const ProductCard = React.memo(
       setOpen(false);
     };
 
-    // Glow neón en modo oscuro
-    const cardNeonGlow = isDark ? {
+const cardNeonGlow = isDark ? {
       shadowColor: accentColor,
       shadowOffset: { width: 0, height: 0 },
       shadowOpacity: 0.3,
@@ -597,10 +577,8 @@ export const ProductCard = React.memo(
                       accessibilityLabel={`Disminuir ${selectedProduct.name}`}
                       onPress={() => {
                         haptic.tap();
-                        // Primero se descuentan las unidades pendientes; si ya
-                        // no hay, se quita una unidad del pedido para que el
-                        // contador visible siempre coincida con la selección.
-                        if (localQty > 0) {
+
+if (localQty > 0) {
                           setLocalQty((q) => Math.max(0, q - 1));
                           return;
                         }
@@ -642,8 +620,7 @@ export const ProductCard = React.memo(
                     </Pressable>
                   </View>
 
-                  {/* Acceso rápido a cantidades frecuentes para ritmo nocturno */}
-                  <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+<View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                     <Text style={{ color: textSecondary, fontFamily: FontFamily.regular, fontSize: 12 }}>
                       Rápido:
                     </Text>

@@ -4,7 +4,6 @@ import { getMirror, MIRROR_KEYS, MIRROR_MAX_AGE_MS } from '@/services/mirror';
 import logger from '@/utils/logger';
 import type { CajaInfo } from '@/types/caja';
 
-/** Alias conservado por los callers que importaban el tipo desde el store. */
 export type CajaAbiertaInfo = CajaInfo;
 
 type EstadoCajaRes = {
