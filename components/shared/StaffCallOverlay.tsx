@@ -180,6 +180,7 @@ useEffect(() => {
     const safeRole = getUserRole(user);
 
     const isStaff = isGarzonRole(user) || isCajeroRole(user) || isAdminRole(user);
+    const shouldFetchPending = isGarzonRole(user) || isCajeroRole(user);
     const isHostess = isHostessRole(user);
 
     const mapPendingCall = useCallback((item: any): StaffCall => {
@@ -201,7 +202,7 @@ useEffect(() => {
     }, []);
 
     const fetchPending = useCallback(async () => {
-        if (!isStaff) return;
+        if (!shouldFetchPending) return;
         try {
             const res = await notificationsService.pending();
             const pendingData = res as unknown as PendingNotificationsResponse;
@@ -212,7 +213,7 @@ useEffect(() => {
         } catch (error) {
             logger.fetchError(error, { context: 'StaffCallOverlay:fetchPending' });
         }
-    }, [isStaff, mapPendingCall]);
+    }, [shouldFetchPending, mapPendingCall]);
 
     useEffect(() => {
         if (!isStaff && !isHostess) {
@@ -220,7 +221,7 @@ useEffect(() => {
             return () => clearTimeout(timer);
         }
         const timers: ReturnType<typeof setTimeout>[] = [];
-        if (isStaff) {
+        if (shouldFetchPending) {
             const timer = setTimeout(() => { void fetchPending(); }, 0);
             timers.push(timer);
         }
@@ -252,7 +253,7 @@ useEffect(() => {
             timers.forEach(clearTimeout);
             subscription.remove();
         };
-    }, [isStaff, isHostess, fetchPending, mapPendingCall, safeRole, user?.id, user?.role]);
+    }, [isStaff, shouldFetchPending, isHostess, fetchPending, mapPendingCall, safeRole, user?.id, user?.role]);
 
     const handleAccept = async (id: number | string) => {
         setAccepting(id);

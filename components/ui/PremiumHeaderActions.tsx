@@ -106,7 +106,7 @@ const buttonSize = isTablet ? 46 : 40;
                     borderWidth={1}
                 />
             )}
-            {showNotifications && !isAdmin && (
+            {showNotifications && (
                 <IconButton
                     icon="notifications-outline"
                     accessibilityLabel={
